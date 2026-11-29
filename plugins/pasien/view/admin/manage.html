@@ -1,11 +1,12 @@
-<div class="row" style="margin-bottom:100px;">
+<div class="row mlite-module">
   <div class="col-md-12">
     <div class="panel panel-default">
-      <div class="panel-heading">
-        <div class="btn-group pull-right" style="height: 38px;margin-top:-8px;background-color: #ffffff; border-left: 1px solid #dddddd;border-top: 1px solid #dddddd;border-right: 1px solid #dddddd;border-bottom: 1px solid #ffffff;">
-          <span class="btn btn-sm dropdown-toggle" data-toggle="dropdown">
-            <i class="fa fa-calendar"></i><span class="hidden-xs" style="font-size: 14px;"> Periode Daftar</span>
-          </span>
+      <div class="panel-heading mlite-module-heading">
+        <h3 class="panel-title">Kelola Pasien</h3>
+        <div class="btn-group mlite-module-period">
+          <button type="button" class="btn btn-default btn-sm dropdown-toggle" data-toggle="dropdown" aria-expanded="false">
+            <i class="fa fa-calendar" aria-hidden="true"></i> Periode daftar
+          </button>
           <ul class="dropdown-menu dropdown-menu-right">
             <li style="padding-left:5px;padding-right:5px;">
               <input type="text" id="periode_rawat_jalan" class="form-control periode_rawat_jalan" name="periode_rawat_jalan" placeholder="Tanggal Daftar" required>
@@ -21,7 +22,6 @@
             </li>
           </ul>
         </div>
-        <h3 class="panel-title">Kelola Pasien</h3>
       </div>
       <div class="panel-body">
         <div class="row">
@@ -45,9 +45,9 @@
           <div class="col col-md-6">
             <div class="searchbox-input form-inline pull-right padding-bottom-lg" style="margin-top:5px;margin-bottom:15px;">
               <div class="input-group">
-                <input type="text" id="searchInput" name="cari" minlength="3" class="form-control" placeholder="Pencarian..." required>
+                <input type="text" id="searchInput" name="cari" minlength="3" class="form-control" placeholder="Nama atau nomor RM" aria-label="Cari pasien" required>
                 <span class="input-group-btn">
-                  <button class="btn btn-default" type="button" onclick="loadData(1)"><span class="glyphicon glyphicon-search"></span></button>
+                  <button class="btn btn-default" type="button" onclick="loadData(1)" aria-label="Cari pasien"><span class="glyphicon glyphicon-search"></span></button>
                 </span>
               </div>
             </div>
@@ -260,7 +260,7 @@
     var tgl_akhir = $('#periode_rawat_jalan_akhir').val();
 
     $.post(url, {cari: cari, tgl_awal: tgl_awal, tgl_akhir: tgl_akhir} ,function(data) {
-      $("#printModal").modal('show').html('<div style="text-align:center;margin:20px auto;width:90%;height:95%;"><iframe src="' + baseURL + '/pasien/cetakpdf?t=' + mlite.token + '" frameborder="no" width="100%" height="100%"></iframe></div>');
+      $("#printModal").modal('show').html('<div style="text-align:center;margin:20px auto;width:90%;height:95%;"><iframe src="' + baseURL + '/pasien/cetakpdf?electronic=1&t=' + mlite.token + '" frameborder="no" width="100%" height="100%"></iframe></div>');
     });
 
 		return false;

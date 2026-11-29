@@ -1,4 +1,5 @@
 <div id="form_rincian">
+  <div class="col-md-12 lab-save-feedback" style="display:none"></div>
   <div class="col-md-6">
     <div class="panel panel-default">
       <div class="panel-body">
@@ -82,6 +83,21 @@
             <label for="" class="col-sm-1 control-label">Kode</label>
             <div class="col-sm-2">
               <input type="text" name="kode_provider" id="kode_provider" class="form-control" value="">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="lab-performer" class="col-sm-3 control-label">Pelaksana</label>
+            <div class="col-sm-9">
+              <select id="lab-performer" name="performer" class="form-control">
+                <option value="default">Ikuti default tindakan</option>
+                <option value="internal">Dikerjakan Sendiri</option>
+                {loop: $lab_partners}
+                <option value="partner:{$value.kode}">Rujuk Eksternal — {$value.nama}</option>
+                {/loop}
+              </select>
+              {if: !$lab_partners}
+              <p class="help-block">Tambahkan laboratorium mitra aktif di Master Data untuk memakai Rujuk Eksternal.</p>
+              {/if}
             </div>
           </div>
           <div class="m-t-xl">

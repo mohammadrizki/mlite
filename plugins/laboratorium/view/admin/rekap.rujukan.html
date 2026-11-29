@@ -1,0 +1,44 @@
+<div class="mlite-module">
+<div class="panel panel-default">
+  <div class="panel-heading"><h3 class="panel-title">Rekap Rujukan Eksternal</h3></div>
+  <div class="panel-body">
+    <form method="get" action="{?=url()?}/{?=ADMIN?}/laboratorium/rekaprujukan" class="form-inline form-group">
+      <input type="hidden" name="t" value="{$token}">
+      <label>Dari <input type="date" class="form-control" name="from" value="{$filters.from}" required></label>
+      <label>Sampai <input type="date" class="form-control" name="to" value="{$filters.to}" required></label>
+      <label>Tindakan <select name="treatment" class="form-control">
+        <option value="">Semua tindakan</option>
+        {loop: $treatments}
+        <option value="{$value.kd_jenis_prw}" {if: $filters.treatment === $value.kd_jenis_prw}selected{/if}>{$value.nm_perawatan}</option>
+        {/loop}
+      </select></label>
+      <label>Laboratorium tujuan <select name="partner" class="form-control">
+        <option value="">Semua mitra</option>
+        {loop: $partners}
+        <option value="{$value.kode}" {if: $filters.partner === $value.kode}selected{/if}>{$value.nama}</option>
+        {/loop}
+      </select></label>
+      <button class="btn btn-primary">Tampilkan</button>
+    </form>
+    {if: !$valid}
+    <p class="alert alert-danger">Pilih periode yang valid.</p>
+    {else}
+    <p>Total {$count} pemeriksaan dirujuk.</p>
+    <div class="table-responsive">
+      <table class="table table-striped">
+        <thead><tr><th>Tanggal dan Jam</th><th>No. Rawat</th><th>No. Order</th><th>Tindakan</th><th>Laboratorium Tujuan</th></tr></thead>
+        <tbody>
+          {loop: $rows}
+          <tr><td>{$value.tgl_periksa} {$value.jam}</td><td>{$value.no_rawat}</td><td>{$value.noorder_lab}</td>
+            <td>{$value.kd_jenis_prw} — {$value.nm_perawatan}</td><td>{$value.nama_lab_mitra}</td></tr>
+          {/loop}
+          {if: !$rows}<tr><td colspan="5">Belum ada rujukan eksternal pada periode ini.</td></tr>{/if}
+        </tbody>
+      </table>
+    </div>
+    {if: $previous}<a href="{$previous}" class="btn btn-default">Sebelumnya</a>{/if}
+    {if: $next}<a href="{$next}" class="btn btn-default">Berikutnya</a>{/if}
+    {/if}
+  </div>
+</div>
+</div>

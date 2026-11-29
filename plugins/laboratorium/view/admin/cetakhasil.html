@@ -16,16 +16,12 @@ h1, h2, h3, h4 {
             /* Aturan margin untuk cetak */
             @page {
               size: A4;
-              margin: 4cm 2cm 2cm 2cm; /* Margin konsisten */
+              margin: 1.5cm 2cm 2cm 2cm; /* Margin konsisten */
             }
 
             @media print {
               body {
                 margin: 0;
-              }
-
-              .header-space {
-                height: 4cm; /* Jarak kosong untuk header */
               }
 
               .content {
@@ -131,10 +127,10 @@ h1, h2, h3, h4 {
     </script>
   </head>
   <body>
-    <!-- Placeholder header -->
-    <div class="header-space"></div>
-
     <div id="faktur" class="content">
+      <!-- print-letterhead:laboratorium_hasil -->
+      {$institution_header}
+      <!-- /print-letterhead -->
       <!-- Tabel Data Pasien -->
       <div class="narrow">
         <table>
@@ -187,40 +183,44 @@ h1, h2, h3, h4 {
       <!-- Tabel Hasil Pemeriksaan -->
       <div class="wide">
         <h4>Hasil Pemeriksaan Laboratorium</h4>
-        <table>
-          <thead>
-            <tr>
-              <th width="20px;">No.</th>
-              <th>Pemeriksaan</th>
-              <th>Hasil</th>
-              <th>Rujukan</th>
-              <th>Satuan</th>
-              <th>Keterangan</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loop: $periksa_lab}
-            <tr>
-              <td>{$value.nomor}</td>
-              <td colspan="5">{$value.nm_perawatan}</td>
-            </tr>
-            {loop: $value.detail_periksa_lab as $data2}
-            <tr>
-              <td></td>
-              <td>{$data2.Pemeriksaan}</td>
-              <td>{$data2.nilai}</td>
-              <td>
-                {if: $pasien.jk == 'L' && $reg_periksa.umurdaftar <'16'}{$data2.nilai_rujukan_la}{/if}
-                  {if: $pasien.jk == 'L' && $reg_periksa.umurdaftar >='16'}{$data2.nilai_rujukan_ld}{/if}
-                  {if: $pasien.jk == 'P' && $reg_periksa.umurdaftar <'16'}{$data2.nilai_rujukan_pa}{/if}
-                  {if: $pasien.jk == 'P' && $reg_periksa.umurdaftar >='16'}{$data2.nilai_rujukan_pd}{/if}
-              </td>
-              <td>{$data2.satuan}</td>
-              <td>{?=nl2br($data2.keterangan)?}</td>
-            </tr>
-            {/loop} {/loop}
-          </tbody>
-        </table>
+        {loop: $periksa_lab}
+        <h4 style="text-align:left">{$value.name}</h4>
+        {if: !empty($value.external_lab)}<p>Laboratorium eksternal {$value.external_lab}</p>{/if}
+        {if: !empty($value.finalized_at)}
+        <p>Final {$value.finalized_at}</p>
+        {/if}
+        {loop: $value.blocks as $blockKey=>$block}
+          {if: $block.title !== ''}<h4 style="text-align:left">{$block.title}</h4>{/if}
+          {if: $block.type === 'table'}
+          <table>
+            <thead>
+              <tr><th>Pemeriksaan</th><th>Hasil</th><th>Rujukan</th><th>Satuan</th><th>Keterangan</th></tr>
+            </thead>
+            <tbody>
+              {loop: $block.rows as $rowKey=>$result}
+              <tr>
+                <td>{$result.Pemeriksaan}{if: !empty($result.method)}<br><small>Metode {$result.method}</small>{/if}</td>
+                <td>{?=nl2br($result.nilai)?}</td>
+                <td>{$result.reference}</td>
+                <td>{$result.satuan}</td>
+                <td>{?=nl2br($result.keterangan)?}</td>
+              </tr>
+              {/loop}
+            </tbody>
+          </table>
+          {elseif: $block.type === 'narrative'}
+            {loop: $block.rows as $rowKey=>$result}
+              <div style="margin: 8px 0 12px;">
+                <strong>{$result.Pemeriksaan}</strong>
+                {if: !empty($result.method)}<div><small>Metode {$result.method}</small></div>{/if}
+                <div>{?=nl2br($result.nilai)?}</div>
+                {if: $result.reference !== 'Rujukan belum ditetapkan'}<p>Rujukan {$result.reference}</p>{/if}
+                {if: $result.keterangan !== ''}<p>{?=nl2br($result.keterangan)?}</p>{/if}
+              </div>
+            {/loop}
+          {/if}
+        {/loop}
+        {/loop}
       </div>
       <br />
       <!-- Tabel Penanggung Jawab -->
@@ -246,6 +246,7 @@ h1, h2, h3, h4 {
         <button type="button" class="btn btn-warning" data-toggle="modal" href="#emailModal"><span class="glyphicon glyphicon-send"></span> Kirim Email</button>
         <button type="button" class="btn btn-info" data-toggle="modal" href="#waModal"><span class="glyphicon glyphicon-send"></span> Kirim WA</button>
         <button onclick="printContent('faktur')" type="button" class="btn btn-danger"><span class="glyphicon glyphicon-print"></span> Cetak</button>
+        <a class="btn btn-default hidden-print" href="{?=url()?}/uploads/laboratorium/{$filename}.pdf" download>Simpan PDF</a>
       </center>	
     </del>
     <!-- Modal -->

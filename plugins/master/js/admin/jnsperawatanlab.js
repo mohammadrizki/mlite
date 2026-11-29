@@ -56,7 +56,8 @@ $("#form").on("click", "#simpan", function(event){
     kelas: kelas,
     kategori: kategori,
     status: status
-  } ,function(data) {
+  }, function (response) {
+      if (response.status !== "success") return;
       $("#display").show().load(baseURL + '/master/jnsperawatanlabdisplay?t=' + mlite.token);
       $("#form").hide();
       $("#tutupform").val("Buka Form");
@@ -65,6 +66,9 @@ $("#form").on("click", "#simpan", function(event){
       "Data telah disimpan!"+
       "<button type=\"button\" class=\"close\" data-dismiss=\"alert\" aria-label=\"Close\">&times;</button>"+
       "</div>").show();
+  }, "json").fail(function (request) {
+    var message = request.responseJSON?.message || "Hasil penyimpanan belum dapat dikonfirmasi. Periksa daftar sebelum mencoba kembali.";
+    $("#notif").empty().append($("<div>", {class: "alert alert-danger", role: "alert"}).text(message)).show();
   });
 });
 

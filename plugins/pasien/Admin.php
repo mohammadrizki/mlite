@@ -384,127 +384,172 @@ class Admin extends AdminModule
 
   public function postSave()
   {
-    $mlite_crud_permissions = $this->core->loadCrudPermissions('pasien');
-    $_POST['tgl_daftar'] = date('Y-m-d', strtotime($_POST['tgl_daftar']));
-    $pasien = $this->db('pasien')->where('no_rkm_medis', $_POST['no_rkm_medis'])->oneArray();
-    $cek_prop = $this->db('propinsi')->where('kd_prop', $_POST['kd_prop'])->oneArray();
-    if (!$cek_prop) {
-      $this->db('propinsi')->save(['kd_prop' => $_POST['kd_prop'], 'nm_prop' => $_POST['nm_prop']]);
-    }
-    $cek_kab = $this->db('kabupaten')->where('kd_kab', $_POST['kd_kab'])->oneArray();
-    if (!$cek_kab) {
-      $this->db('kabupaten')->save(['kd_kab' => $_POST['kd_kab'], 'nm_kab' => $_POST['nm_kab']]);
-    }
-    $cek_kec = $this->db('kecamatan')->where('kd_kec', $_POST['kd_kec'])->oneArray();
-    if (!$cek_kec) {
-      $this->db('kecamatan')->save(['kd_kec' => $_POST['kd_kec'], 'nm_kec' => $_POST['nm_kec']]);
-    }
-    $cek_kel = $this->db('kelurahan')->where('nm_kel', $_POST['nm_kel'])->oneArray();
-    if (!$cek_kel) {
-      $result = $this->db('kelurahan')->select('kd_kel')->desc('kd_kel')->limit(1)->oneArray();
-      $_POST['kd_kel'] = $result['kd_kel'] + 1;
-      $this->db('kelurahan')->save(['kd_kel' => $_POST['kd_kel'], 'nm_kel' => $_POST['nm_kel']]);
-    }
+    header('Content-Type: application/json; charset=utf-8');
+    $respond = static function ($status, $message, array $errors = [], int $code = 200) {
+      http_response_code($code);
+      echo json_encode(['status' => $status, 'msg' => $message, 'errors' => $errors]);
+      exit;
+    };
 
-    $manual = $_POST['manual'];
-    unset($_POST['manual']);
-
-    if (!$pasien) {
-      if ($mlite_crud_permissions['can_create'] == 'false') {
-        echo json_encode(['status' => 'error', 'msg' => 'Anda tidak memiliki hak akses untuk menambah data!']);
-        exit();
+    $fields = [
+      'no_rkm_medis', 'nm_pasien', 'nm_ibu', 'tgl_lahir', 'jk', 'gol_darah', 'stts_nikah',
+      'agama', 'pekerjaan', 'no_ktp', 'alamat', 'no_tlp', 'tgl_daftar', 'email', 'pnd',
+      'keluarga', 'namakeluarga', 'kd_prop', 'kd_kab', 'kd_kec', 'kd_kel', 'nm_prop',
+      'nm_kab', 'nm_kec', 'nm_kel', 'kd_pj', 'no_peserta',
+    ];
+    $input = [];
+    foreach ($fields as $field) {
+      $input[$field] = is_string($_POST[$field] ?? null) ? trim($_POST[$field]) : '';
+    }
+    $manual = ($_POST['manual'] ?? '0') === '1';
+    $requestedAction = $_POST['patient_action'] ?? null;
+    $errors = [];
+    if ($input['nm_pasien'] === '') {
+      $errors['nm_pasien'] = 'Isi nama pasien.';
+    }
+    if ($input['nm_ibu'] === '') {
+      $errors['nm_ibu'] = 'Isi nama ibu atau masukkan tanda - jika belum diketahui.';
+    }
+    if (!in_array($input['jk'], ['L', 'P'], true)) {
+      $errors['jk'] = 'Pilih jenis kelamin pasien.';
+    }
+    if (($manual || $requestedAction === 'update') && $input['no_rkm_medis'] === '') {
+      $errors['no_rkm_medis'] = 'Isi nomor rekam medis.';
+    }
+    foreach (['tgl_lahir' => 'tanggal lahir', 'tgl_daftar' => 'tanggal daftar'] as $field => $label) {
+      $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $input[$field]);
+      if (!$date || $date->format('Y-m-d') !== $input[$field]) {
+        $date = \DateTimeImmutable::createFromFormat('!d-m-Y', $input[$field]);
+        if (!$date || $date->format('d-m-Y') !== $input[$field]) {
+          $errors[$field] = 'Isi ' . $label . ' yang valid (YYYY-MM-DD).';
+          continue;
+        }
       }
+      $input[$field] = $date->format('Y-m-d');
+    }
 
-      $maxRetries = 5;
-      $retryCount = 0;
-      $success = false;
-      $lastError = '';
-
-      while ($retryCount < $maxRetries && !$success) {
-        $this->db()->pdo()->beginTransaction();
-        try {
-          if ($manual == '0') {
-            $_POST['no_rkm_medis'] = $this->core->setNoRM();
-          }
-
-          $_POST['tmp_lahir'] = '-';
-          $_POST['umur'] = $this->hitungUmur($_POST['tgl_lahir']);
-          $_POST['pekerjaanpj'] = '-';
-          $_POST['alamatpj'] = $_POST['alamat'];
-          $_POST['kelurahanpj'] = $_POST['nm_kel'];
-          $_POST['kecamatanpj'] = $_POST['nm_kec'];
-          $_POST['kabupatenpj'] = $_POST['nm_kab'];
-          $_POST['perusahaan_pasien'] = '-';
-          $_POST['suku_bangsa'] = '1';
-          $_POST['bahasa_pasien'] = '1';
-          $_POST['cacat_fisik'] = '1';
-          $_POST['nip'] = '-';
-          $_POST['propinsipj'] = $_POST['nm_prop'];
-
-          $tempPost = $_POST;
-          unset($tempPost['nm_prop']);
-          unset($tempPost['nm_kab']);
-          unset($tempPost['nm_kec']);
-          unset($tempPost['nm_kel']);
-
-          $query = $this->db('pasien')->save($tempPost);
-
-          if ($query) {
-            if ($manual == '0') {
-              $this->db()->pdo()->prepare("UPDATE set_no_rkm_medis SET no_rkm_medis=?")->execute([$_POST['no_rkm_medis']]);
-            }
-            $this->db()->pdo()->commit();
-            $success = true;
-          } else {
-            $this->db()->pdo()->rollBack();
-            $lastError = 'Gagal menyimpan data pasien.';
-            break; // Bukan error duplikat, keluar dari loop
-          }
-        } catch (\Exception $e) {
-          $this->db()->pdo()->rollBack();
-          if ($e->getCode() == '23000' && $manual == '0') {
-            $retryCount++;
-            usleep(100000); // Tunggu 100ms sebelum mencoba lagi
-            continue;
-          }
-          $lastError = $e->getMessage();
-          break;
+    $pdo = $this->db()->pdo();
+    $updating = false;
+    try {
+      $permissions = $this->core->loadCrudPermissions('pasien');
+      $existing = $input['no_rkm_medis'] === '' ? null :
+        $this->db('pasien')->where('no_rkm_medis', $input['no_rkm_medis'])->oneArray();
+      $updating = $requestedAction === 'update' || ($requestedAction === null && $existing);
+      if (($permissions[$updating ? 'can_update' : 'can_create'] ?? 'false') !== 'true') {
+        $respond('error', $updating ? 'Anda tidak memiliki izin untuk mengubah data pasien.' :
+          'Anda tidak memiliki izin untuk menambah pasien.', [], 403);
+      }
+      if ($updating && !$existing && $input['no_rkm_medis'] !== '') {
+        $respond('error', 'Data pasien tidak ditemukan. Buka kembali pasien dari daftar.', [], 404);
+      }
+      if (!$updating && $manual && $existing) {
+        $errors['no_rkm_medis'] = 'Nomor rekam medis ini sudah digunakan. Pilih nomor lain atau gunakan nomor otomatis.';
+      }
+      if ($input['kd_pj'] === '' || !$this->db('penjab')->where('kd_pj', $input['kd_pj'])->oneArray()) {
+        $errors['kd_pj'] = 'Pilih penjamin yang tersedia. Jika belum ada, minta admin menambahkan data penjamin.';
+      }
+      $limits = [
+        'no_rkm_medis' => ['Nomor RM', 15], 'nm_pasien' => ['Nama pasien', 40], 'nm_ibu' => ['Nama ibu', 40],
+        'alamat' => ['Alamat', $updating ? 200 : 100], 'no_ktp' => ['Nomor KTP', 20],
+        'no_tlp' => ['Nomor telepon', 40], 'email' => ['Email', 50], 'no_peserta' => ['Nomor kartu', 25],
+        'pekerjaan' => ['Pekerjaan', 60], 'namakeluarga' => ['Nama keluarga', 50],
+      ];
+      foreach ($limits as $field => [$label, $limit]) {
+        if (mb_strlen($input[$field]) > $limit) {
+          $errors[$field] = $label . ' maksimal ' . $limit . ' karakter.';
         }
       }
 
-      if ($success) {
-        $data['status'] = 'success';
-        echo json_encode(htmlspecialchars_array($data));
-      } else {
-        $data['status'] = 'error';
-        $data['msg'] = htmlspecialchars($lastError ?: 'Terjadi kesalahan sistem.', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        echo json_encode(htmlspecialchars_array($data));
+      $regions = [
+        'prop' => ['propinsi', 'provinsi'], 'kab' => ['kabupaten', 'kabupaten/kota'],
+        'kec' => ['kecamatan', 'kecamatan'], 'kel' => ['kelurahan', 'desa/kelurahan'],
+      ];
+      $unspecifiedRegion = $input['kd_prop'] === '' && $input['kd_kab'] === '' &&
+        $input['kd_kec'] === '' && $input['kd_kel'] === '';
+      $newRegions = [];
+      foreach ($regions as $suffix => [$table, $label]) {
+        $code = 'kd_' . $suffix;
+        $name = 'nm_' . $suffix;
+        $region = $unspecifiedRegion ? $this->db($table)->where($name, '-')->oneArray() :
+          ($input[$code] === '' ? null : $this->db($table)->where($code, $input[$code])->oneArray());
+        if ($region) {
+          $input[$code] = $region[$code];
+          $input[$name] = $region[$name];
+        } elseif ($input[$code] === '' || $input[$name] === '' || $input[$name] === '-' ||
+          ($suffix !== 'kel' && !ctype_digit($input[$code]))) {
+          $errors[$code] = 'Pilih ' . $label . ' dari daftar wilayah.';
+        } else {
+          $newRegions[$suffix] = [$table, $code, $name];
+        }
       }
 
-    } else {
-      if ($mlite_crud_permissions['can_update'] == 'false') {
-        echo json_encode(['status' => 'error', 'msg' => 'Anda tidak memiliki hak akses untuk mengubah data!']);
-        exit();
-      }
-      unset($_POST['nm_prop']);
-      unset($_POST['nm_kab']);
-      unset($_POST['nm_kec']);
-      unset($_POST['nm_kel']);
-      $_POST['umur'] = $this->hitungUmur($_POST['tgl_lahir']);
-      $query = $this->db('pasien')->where('no_rkm_medis', $_POST['no_rkm_medis'])->update($_POST);
-
-      if ($query) {
-        $data['status'] = 'success';
-        echo json_encode(htmlspecialchars_array($data));
-      } else {
-        $data['status'] = 'error';
-        $data['msg'] = htmlspecialchars($query->errorInfo()['2'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        echo json_encode(htmlspecialchars_array($data));
+      if ($errors) {
+        $respond('error', 'Periksa isian berikut sebelum menyimpan pasien.', $errors, 422);
       }
 
+      $data = $input;
+      $data['umur'] = $this->hitungUmur($input['tgl_lahir']);
+      unset($data['nm_prop'], $data['nm_kab'], $data['nm_kec'], $data['nm_kel']);
+      if (!$updating) {
+        $data += [
+          'tmp_lahir' => '-', 'pekerjaanpj' => '-', 'alamatpj' => $input['alamat'],
+          'kelurahanpj' => $input['nm_kel'], 'kecamatanpj' => $input['nm_kec'],
+          'kabupatenpj' => $input['nm_kab'], 'propinsipj' => $input['nm_prop'],
+          'perusahaan_pasien' => '-', 'suku_bangsa' => '1', 'bahasa_pasien' => '1',
+          'cacat_fisik' => '1', 'nip' => '-',
+        ];
+      }
+      for ($attempt = 0; $attempt < 5; $attempt++) {
+        $pdo->beginTransaction();
+        try {
+          foreach ($newRegions as $suffix => [$table, $code, $name]) {
+            if ($suffix === 'kel') {
+              $region = $this->db($table)->where($name, $input[$name])->oneArray();
+              if (!$region) {
+                $last = $this->db($table)->select($code)->desc($code)->oneArray();
+                $region = [$code => (int) ($last[$code] ?? 0) + 1, $name => $input[$name]];
+                $this->db($table)->save($region);
+              }
+              $data[$code] = $region[$code];
+            } elseif (!$this->db($table)->where($code, $input[$code])->oneArray()) {
+              $this->db($table)->save([$code => $input[$code], $name => $input[$name]]);
+            }
+          }
+
+          if ($updating) {
+            $this->db('pasien')->where('no_rkm_medis', $input['no_rkm_medis'])->update($data);
+          } else {
+            if (!$manual) {
+              $data['no_rkm_medis'] = $this->core->setNoRM();
+            }
+            $this->db('pasien')->save($data);
+            if (!$manual) {
+              $pdo->prepare('UPDATE set_no_rkm_medis SET no_rkm_medis = ?')->execute([$data['no_rkm_medis']]);
+            }
+          }
+          $pdo->commit();
+          $respond('success', 'Data pasien berhasil disimpan.');
+        } catch (\Exception $e) {
+          $pdo->rollBack();
+          if (!$updating && !$manual && (int) $e->getCode() === 23000 &&
+            $this->db('pasien')->where('no_rkm_medis', $data['no_rkm_medis'])->oneArray()) {
+            usleep(100000);
+            continue;
+          }
+          throw $e;
+        }
+      }
+      $respond('error', 'Nomor RM otomatis belum tersedia. Coba simpan kembali atau hubungi admin.', [], 409);
+    } catch (\Exception $e) {
+      if ($manual && !$updating && (int) $e->getCode() === 23000 &&
+        $this->db('pasien')->where('no_rkm_medis', $input['no_rkm_medis'])->oneArray()) {
+        $respond('error', 'Periksa nomor rekam medis.', [
+          'no_rkm_medis' => 'Nomor rekam medis ini sudah digunakan. Gunakan nomor lain.',
+        ], 409);
+      }
+      error_log('Gagal menyimpan pasien (kode ' . $e->getCode() . ')');
+      $respond('error', 'Data pasien belum disimpan. Coba lagi. Jika masalah berulang, hubungi admin.', [], 500);
     }
-
-    exit();
   }
 
   public function getUploadPhoto()
@@ -1093,7 +1138,7 @@ class Admin extends AdminModule
       'format' => 'A4'
     ]);
 
-    $mpdf->WriteHTML($this->_renderHtmlRiwayat($data));
+    $mpdf->WriteHTML($this->core->setPrintHeader() . $this->_renderHtmlRiwayat($data));
     $mpdf->Output($filePath, 'F'); // ✅ SIMPAN KE FILE
 
     // 📤 Tampilkan ke browser
@@ -1912,6 +1957,7 @@ class Admin extends AdminModule
 
   public function getCetakPdf()
   {
+    $printProfile = ($_GET['electronic'] ?? '') === '1' ? '' : 'daftar_pasien';
     $mpdf = new \Mpdf\Mpdf([
       'mode' => 'utf-8',
       'orientation' => 'L',
@@ -1921,7 +1967,7 @@ class Admin extends AdminModule
     // header khusus halaman pertama
     $mpdf->DefHTMLHeaderByName(
       'page-header',
-      $this->core->setPrintHeader()
+      $this->core->setPrintHeader($printProfile)
     );
     $mpdf->SetHTMLFooter($this->core->setPrintFooter());
 
@@ -1936,7 +1982,7 @@ class Admin extends AdminModule
 
     // CSS
     $mpdf->WriteHTML(
-      $this->core->setPrintCss(),
+      $this->core->setPrintCss($printProfile),
       \Mpdf\HTMLParserMode::HEADER_CSS
     );
 

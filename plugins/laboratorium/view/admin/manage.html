@@ -1,12 +1,12 @@
-<div class="row" id="manage" style="margin-bottom:100px;">
+<div class="row mlite-module" id="manage">
   <div class="col-md-12">
     <div class="panel panel-default">
-      <div class="panel-heading">
+      <div class="panel-heading mlite-module-heading">
+        <h3 class="panel-title">Kelola Pasien</h3>
+        <div class="mlite-module-actions">
         {if: $type == 'ranap'}
-        <div class="btn-group pull-right" style="height: 38px;margin-top:-8px;background-color: #ffffff; border-left: 1px solid #dddddd;border-top: 1px solid #dddddd;border-right: 1px solid #dddddd;border-bottom: 1px solid #ffffff;">
-          <span class="btn btn-sm dropdown-toggle" data-toggle="dropdown">
-            <i class="fa fa-calendar"></i><span class="hidden-xs" style="font-size: 14px;"> Periode Rawat Inap</span>
-          </span>
+        <div class="btn-group mlite-module-period">
+          <button type="button" class="btn btn-default btn-sm dropdown-toggle" data-toggle="dropdown" aria-expanded="false"><i class="fa fa-calendar" aria-hidden="true"></i> Periode Rawat Inap</button>
           <ul class="dropdown-menu dropdown-menu-right">
             <li style="padding-left:5px;padding-right:5px;">
               <input type="hidden" name="status" value="{?=isset_or($type)?}">
@@ -29,16 +29,10 @@
             </li>
           </ul>
         </div>
-        <div class="btn-group pull-right" style="height: 38px;margin-top:-8px;margin-right: 5px;border-left: 1px solid #dddddd;border-top: 1px solid #dddddd;border-right: 1px solid #dddddd;border-bottom: 1px solid #dddddd;">
-          <span class="btn btn-sm">
-            <a href="{?=url([ADMIN,'laboratorium','manage'])?}"><i class="fa fa-wheelchair"></i><span class="hidden-xs" style="font-size: 14px;"> Rawat Jalan</span></a>
-          </span>
-        </div>
+        <a class="btn btn-default btn-sm" href="{?=url([ADMIN,'laboratorium','manage'])?}"><i class="fa fa-wheelchair" aria-hidden="true"></i> Rawat Jalan</a>
         {else}
-        <div class="btn-group pull-right" style="height: 38px;margin-top:-8px;background-color: #ffffff; border-left: 1px solid #dddddd;border-top: 1px solid #dddddd;border-right: 1px solid #dddddd;border-bottom: 1px solid #ffffff;">
-          <span class="btn btn-sm dropdown-toggle" data-toggle="dropdown">
-            <i class="fa fa-calendar"></i><span class="hidden-xs" style="font-size: 14px;"> Periode Rawat Jalan</span>
-          </span>
+        <div class="btn-group mlite-module-period">
+          <button type="button" class="btn btn-default btn-sm dropdown-toggle" data-toggle="dropdown" aria-expanded="false"><i class="fa fa-calendar" aria-hidden="true"></i> Periode Rawat Jalan</button>
           <ul class="dropdown-menu dropdown-menu-right">
             <li style="padding-left:5px;padding-right:5px;">
               <input type="hidden" name="status" value="{?=isset_or($type)?}">
@@ -61,13 +55,9 @@
             </li>
           </ul>
         </div>
-        <div class="btn-group pull-right" style="height: 38px;margin-top:-8px;margin-right: 5px;border-left: 1px solid #dddddd;border-top: 1px solid #dddddd;border-right: 1px solid #dddddd;border-bottom: 1px solid #dddddd;">
-          <span class="btn btn-sm">
-            <a href="{?=url([ADMIN,'laboratorium','manage','ranap'])?}"><i class="fa fa-hotel"></i><span class="hidden-xs" style="font-size: 14px;"> Rawat Inap</span></a>
-          </span>
-        </div>
+        <a class="btn btn-default btn-sm" href="{?=url([ADMIN,'laboratorium','manage','ranap'])?}"><i class="fa fa-hotel" aria-hidden="true"></i> Rawat Inap</a>
         {/if}
-        <h3 class="panel-title">Kelola Pasien</h3>
+        </div>
       </div>
       <div class="panel-body">
         <div class="row">

@@ -6,6 +6,7 @@ use Systems\Lib\QueryWrapper;
 use Systems\Lib\Templates;
 use Systems\Lib\Router;
 use Systems\Lib\Settings;
+use Systems\Lib\PrintLayout;
 use Systems\Lib\License;
 
 
@@ -655,19 +656,28 @@ abstract class Main
         return isset_or($activemodule['dir']);
     }
 
-    public function setPrintHeader()
+    public function setPrintHeader(string $document = '', ?string $logoSource = null)
     {
+        if ($document !== '' && PrintLayout::topMargin($this->settings, $document) !== null) {
+            return '';
+        }
+
+        $institution = fn (string $field): string =>
+            htmlspecialchars((string) $this->settings->get('settings', $field), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
+        $logo = htmlspecialchars($logoSource ?? url() . '/' . $this->settings->get('settings.logo'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $image = $logo !== '' ? '<img src="' . $logo . '" height="75px" alt="">' : '';
         $header = '
             <table width="100%">
                 <tr>
-                    <td width="120" align="center"><img src="'.url().'/'.$this->settings->get('settings.logo').'" height="75px"></td>
+                    <td width="120" align="center">'.$image.'</td>
                     <td width="100%" align="left">
-                        <span style="font-size:32px;">'.$this->settings->get('settings.nama_instansi').'</span><br>
-                        '.$this->settings->get('settings.alamat').' - 
-                        '.$this->settings->get('settings.kota').' - 
-                        '.$this->settings->get('settings.propinsi').'<br>
-                        Telepon: '.$this->settings->get('settings.nomor_telepon').' - 
-                        E-Mail: '.$this->settings->get('settings.email').'
+                        <span style="font-size:32px;">'.$institution('nama_instansi').'</span><br>
+                        '.$institution('alamat').' -
+                        '.$institution('kota').' -
+                        '.$institution('propinsi').'<br>
+                        Telepon: '.$institution('nomor_telepon').' -
+                        E-Mail: '.$institution('email').'
                     </td>
                 </tr>
             </table>
@@ -691,7 +701,7 @@ abstract class Main
         return $footer;
     }
 
-    public function setPrintCss()
+    public function setPrintCss(string $document = '')
     {
         $css = '
         * {
@@ -724,7 +734,8 @@ abstract class Main
             float: right;
         }
         ';  
-        return $css;
+        $top = $document === '' ? null : PrintLayout::topMargin($this->settings, $document);
+        return $top === null ? $css : $css . PrintLayout::pageCss($top);
     }
     
     public function loadCrudPermissions($module)

@@ -1,4 +1,5 @@
 <h4>Rincian Pemeriksaan</h4>
+<div id="lab-final-feedback" role="status" tabindex="-1"></div>
 {if: $billing_parsial_enabled == 'true'}
 <div class="row" style="margin-bottom:10px;">
   <div class="col-sm-4">
@@ -31,10 +32,18 @@
           Nama Pemeriksaan: {?=isset_or($value.nm_perawatan)?}<br>
           Tanggal: {?=isset_or($value.tgl_periksa)?}<br>
           Jam: {?=isset_or($value.jam)?}<br>
-          Dokter perujuk: {?=isset_or($value.nm_dokter)?}
+          Dokter perujuk: {?=isset_or($value.nm_dokter)?}<br>
+          Pelaksana: {if: $value.actual_mode === 'external'}Rujuk Eksternal — {$value.actual_partner_name}{else}Dikerjakan Sendiri{/if}
         </td>
         <td colspan="2">
+          {if: empty($value.finalized_at)}
           <button type="button" class="btn btn-danger btn-xs {if: $this->core->getUserInfo('role') != 'admin'}disabled{else}hapus_laboratorium{/if}" data-no_rawat="{?=isset_or($value.no_rawat)?}" data-tgl_periksa="{?=isset_or($value.tgl_periksa)?}" data-jam_periksa="{?=isset_or($value.jam)?}" data-kd_jenis_prw="{?=isset_or($value.kd_jenis_prw)?}"><i class="fa fa-close"></i><span class="hidden-xs"> Hapus</span></button>
+          {if: $can_edit_results}
+          <button type="button" class="btn btn-success btn-xs lab-finalize" data-no_rawat="{$value.no_rawat}" data-kd_jenis_prw="{$value.kd_jenis_prw}" data-tgl_periksa="{$value.tgl_periksa}" data-jam="{$value.jam}">Finalisasi</button>
+          {/if}
+          {else}
+          <span class="label label-success">Final {$value.finalized_at}</span>
+          {/if}
           <button type="button" name="button" class="btn btn-primary btn-xs cetak_hasil" data-tgl_periksa="{?=isset_or($value.tgl_periksa)?}" data-jam_periksa="{?=isset_or($value.jam)?}"><i class="fa fa-print"></i><span class="hidden-xs"> Cetak Hasil</span></button>
         </td>
       </tr>
@@ -42,15 +51,38 @@
       <tr>
         <td></td>
         <td>{?=isset_or($data2.Pemeriksaan)?}</td>
-        <td with="200" contenteditable="true" data-old_value="{?=isset_or($data2.nilai)?}" onBlur="saveNilai(this,'nilai','{?=isset_or($data2.no_rawat)?}','{?=isset_or($data2.tgl_periksa)?}','{?=isset_or($data2.jam)?}','{?=isset_or($data2.id_template)?}')" onClick="highlightEdit(this);">{?=isset_or($data2.nilai)?}</td>
         <td>
-          {if: $pasien.jk == 'L' && $reg_periksa.umurdaftar < '16'}{?=isset_or($data2.nilai_rujukan_la)?}{/if}
-          {if: $pasien.jk == 'L' && $reg_periksa.umurdaftar >= '16'}{?=isset_or($data2.nilai_rujukan_ld)?}{/if}
-          {if: $pasien.jk == 'P' && $reg_periksa.umurdaftar < '16'}{?=isset_or($data2.nilai_rujukan_pa)?}{/if}
-          {if: $pasien.jk == 'P' && $reg_periksa.umurdaftar >= '16'}{?=isset_or($data2.nilai_rujukan_pd)?}{/if}
+          {if: !empty($value.finalized_at) || !$can_edit_results}
+          {?=nl2br($data2.nilai)?}
+          {else}
+            {if: $data2.type === 'choice'}
+            <select class="form-control lab-result-input" aria-label="Hasil {$data2.Pemeriksaan}" data-field="nilai" data-saved="{$data2.nilai}" data-no_rawat="{$data2.no_rawat}" data-kd_jenis_prw="{$data2.kd_jenis_prw}" data-tgl_periksa="{$data2.tgl_periksa}" data-jam="{$data2.jam}" data-id_template="{$data2.id_template}">
+              <option value="">Belum diisi</option>
+              {loop: $data2.options as $optionKey=>$option}
+              <option value="{$option}" {if: $option === $data2.nilai}selected{/if}>{$option}</option>
+              {/loop}
+              {if: $data2.nilai !== '' && !in_array($data2.nilai, $data2.options, true)}
+              <option value="{$data2.nilai}" selected>{$data2.nilai} (hasil tersimpan)</option>
+              {/if}
+            </select>
+            {elseif: $data2.type === 'text'}
+            <textarea class="form-control lab-result-input" rows="4" maxlength="16000" aria-label="Hasil {$data2.Pemeriksaan}" data-field="nilai" data-saved="{$data2.nilai}" data-no_rawat="{$data2.no_rawat}" data-kd_jenis_prw="{$data2.kd_jenis_prw}" data-tgl_periksa="{$data2.tgl_periksa}" data-jam="{$data2.jam}" data-id_template="{$data2.id_template}">{$data2.nilai}</textarea>
+            {else}
+            <input type="text" class="form-control lab-result-input" maxlength="200" {if: $data2.type === 'number'}inputmode="decimal"{/if} aria-label="Hasil {$data2.Pemeriksaan}" value="{$data2.nilai}" data-field="nilai" data-saved="{$data2.nilai}" data-no_rawat="{$data2.no_rawat}" data-kd_jenis_prw="{$data2.kd_jenis_prw}" data-tgl_periksa="{$data2.tgl_periksa}" data-jam="{$data2.jam}" data-id_template="{$data2.id_template}">
+            {/if}
+            <span class="help-block lab-result-feedback" role="status"></span>
+          {/if}
         </td>
-        <td>{?=isset_or($data2.satuan)?}</td>
-        <td contenteditable="true" data-old_value="{?=isset_or($data2.keterangan)?}" onBlur="saveKeterangan(this,'keterangan','{?=isset_or($data2.no_rawat)?}','{?=isset_or($data2.tgl_periksa)?}','{?=isset_or($data2.jam)?}','{?=isset_or($data2.id_template)?}')" onClick="highlightEdit(this);">{?=nl2br($data2.keterangan)?}</td>
+        <td>{$data2.reference}</td>
+        <td>{$data2.satuan}</td>
+        <td>
+          {if: !empty($value.finalized_at) || !$can_edit_results}
+          {?=nl2br($data2.keterangan)?}
+          {else}
+          <input class="form-control lab-result-input" maxlength="60" aria-label="Keterangan {$data2.Pemeriksaan}" value="{$data2.keterangan}" data-field="keterangan" data-saved="{$data2.keterangan}" data-no_rawat="{$data2.no_rawat}" data-kd_jenis_prw="{$data2.kd_jenis_prw}" data-tgl_periksa="{$data2.tgl_periksa}" data-jam="{$data2.jam}" data-id_template="{$data2.id_template}">
+          <span class="help-block lab-result-feedback" role="status"></span>
+          {/if}
+        </td>
       </tr>
       {/loop}
       <tr>
@@ -152,7 +184,22 @@
       </tr>
         {loop: $value.permintaan_pemeriksaan_lab as $data}
         <tr>
-          <td colspan="3">{?=isset_or($data.nm_perawatan)?}</td>
+          <td colspan="3">
+            {?=isset_or($data.nm_perawatan)?}
+            {if: $data.actual_performer}
+              <p>{$data.actual_performer}</p>
+            {elseif: $value.tgl_sampel == '0000-00-00' && $value.jam_sampel == '00:00:00'}
+              <label>Pelaksana
+                <select class="form-control input-sm lab-order-performer" data-order="{$value.noorder}" data-treatment="{$data.kd_jenis_prw}">
+                  <option value="default">Ikuti default tindakan</option>
+                  <option value="internal" {if: !$data.default_external}selected{/if}>Dikerjakan Sendiri</option>
+                  {loop: $lab_partners as $partnerKey=>$partner}
+                  <option value="partner:{$partner.kode}" {if: $data.default_external && $data.default_partner === $partner.kode}selected{/if}>Rujuk Eksternal — {$partner.nama}</option>
+                  {/loop}
+                </select>
+              </label>
+            {/if}
+          </td>
           <td>{?=isset_or($data.stts_bayar)?}</td>
         </tr>
         <tr>
@@ -198,86 +245,6 @@
   $(".alert-dismissible").fadeTo(3000, 500).slideUp(500);
 </script>
 <script>
-  function highlightEdit(editableObj) {
-  	$(editableObj).css("background","#FFF");
-  }
-  function saveNilai(editableObj,column,no_rawat,tgl_periksa,jam,id_template) {
-  	// no change change made then return false
-  	if($(editableObj).attr('data-old_value') === editableObj.innerHTML)
-  	return false;
-  	// send ajax to update value
-  	$(editableObj).css("background","#FFF url({?=url()?}/assets/img/loader.gif) no-repeat right");
-  	$.ajax({
-  		url: "{?=url([ADMIN,'laboratorium','savenilai'])?}",
-  		cache: false,
-  		data:'column='+column+'&value='+editableObj.innerHTML+'&no_rawat='+no_rawat+'&tgl_periksa='+tgl_periksa+'&jam='+jam+'&id_template='+id_template,
-  		success: function(response)  {
-  			//console.log(response);
-  			// set updated value as old value
-  			$(editableObj).attr('data-old_value',editableObj.innerHTML);
-  			$(editableObj).css("background","#FDFDFD");
-  		}
-     });
-  }
-  function saveKeterangan(editableObj,column,no_rawat,tgl_periksa,jam,id_template) {
-  	// no change change made then return false
-  	if($(editableObj).attr('data-old_value') === editableObj.innerHTML)
-  	return false;
-  	// send ajax to update value
-  	$(editableObj).css("background","#FFF url({?=url()?}/assets/img/loader.gif) no-repeat right");
-  	$.ajax({
-  		url: "{?=url([ADMIN,'laboratorium','saveketerangan'])?}",
-  		cache: false,
-  		data:'column='+column+'&value='+editableObj.innerHTML+'&no_rawat='+no_rawat+'&tgl_periksa='+tgl_periksa+'&jam='+jam+'&id_template='+id_template,
-  		success: function(response)  {
-  			//console.log(response);
-  			// set updated value as old value
-  			$(editableObj).attr('data-old_value',editableObj.innerHTML);
-  			$(editableObj).css("background","#FDFDFD");
-  		}
-     });
-  }
-
-  // ketika tombol hapus ditekan
-  $("#rincian").on("click",".validasi_permintaan_lab", function(event){
-    event.preventDefault();
-    var baseURL = mlite.url + '/' + mlite.admin;
-    var url = baseURL + '/laboratorium/validasipermintaanlab?t=' + mlite.token;
-    var no_rawat = $(this).attr("data-no_rawat");
-    var tgl_permintaan = $(this).attr("data-tgl_permintaan");
-    var jam_permintaan = $(this).attr("data-jam_permintaan");
-    var noorder = $(this).attr("data-noorder");
-    var status  = $('input:text[name=status]').val();
-
-    //console.log(no_rawat + ' - ' + noorder + ' - ' + tgl_permintaan + ' - ' + jam_permintaan);
-    // tampilkan dialog konfirmasi
-    bootbox.confirm("Apakah Anda yakin ingin menvalidasi data ini?", function(result){
-      // ketika ditekan tombol ok
-      if (result){
-        // mengirimkan perintah penghapusan
-        $.post(url, {
-          no_rawat: no_rawat,
-          tgl_permintaan: tgl_permintaan,
-          jam_permintaan: jam_permintaan,
-          noorder: noorder,
-          status: status
-        } ,function(data) {
-          console.log(data);
-          var url = baseURL + '/laboratorium/rincian?t=' + mlite.token;
-          $.post(url, {no_rawat : no_rawat, status: status
-          }, function(data) {
-            // tampilkan data
-            $("#rincian").html(data).show();
-          });
-          $('#notif').html("<div class=\"alert alert-danger alert-dismissible fade in\" role=\"alert\" style=\"border-radius:0px;margin-top:-15px;\">"+
-          "Validasi permintaan laboratorium telah selesai!"+
-          "<button type=\"button\" class=\"close\" data-dismiss=\"alert\" aria-label=\"Close\">&times;</button>"+
-          "</div>").show();
-        });
-      }
-    });
-  });
-
   $("#rincian").on("click",".hapus_detail_permintaan", function(event){
     event.preventDefault();
     var baseURL = mlite.url + '/' + mlite.admin;

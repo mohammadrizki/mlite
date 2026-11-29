@@ -209,6 +209,9 @@ class Admin extends AdminModule
         $settings = $this->settings('settings');
         
         return $this->draw('cetak_pdf_semua.html', [
+            'save_pdf' => ($_GET['electronic'] ?? '') === '1' ? 'true' : 'false',
+            'print_top_mm' => json_encode(($_GET['electronic'] ?? '') === '1'
+                ? null : \Systems\Lib\PrintLayout::topMargin($this->settings, 'laporan_tb')),
             'laporan' => $query,
             'tgl_awal' => $tgl_awal,
             'tgl_akhir' => $tgl_akhir,
@@ -253,6 +256,9 @@ class Admin extends AdminModule
         $settings = $this->settings('settings');
         
         return $this->draw('cetak_pdf_individual.html', [
+            'save_pdf' => ($_GET['electronic'] ?? '') === '1' ? 'true' : 'false',
+            'print_top_mm' => json_encode(($_GET['electronic'] ?? '') === '1'
+                ? null : \Systems\Lib\PrintLayout::topMargin($this->settings, 'laporan_tb_individual')),
             'data' => $data,
             'settings' => $settings
         ]);
@@ -319,6 +325,9 @@ class Admin extends AdminModule
         $settings = $this->settings('settings');
         
         return $this->draw('cetak_pdf_antrian.html', [
+            'save_pdf' => ($_GET['electronic'] ?? '') === '1' ? 'true' : 'false',
+            'print_top_mm' => json_encode(($_GET['electronic'] ?? '') === '1'
+                ? null : \Systems\Lib\PrintLayout::topMargin($this->settings, 'laporan_antrian')),
             'laporan' => $query,
             'tgl_awal' => $tgl_awal,
             'tgl_akhir' => $tgl_akhir,

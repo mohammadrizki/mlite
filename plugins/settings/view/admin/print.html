@@ -1,0 +1,34 @@
+<div class="panel panel-default">
+    <div class="panel-heading"><h3 class="panel-title">Pengaturan Cetak</h3></div>
+    <div class="panel-body">
+        <p>Pilih jenis kertas untuk tiap dokumen. Kertas kosong memakai kop dari profil instansi. Untuk kertas berkop, ukur jarak dari tepi atas kertas hingga area yang boleh dicetak. PDF yang dibuat mLITE untuk disimpan, dikirim, atau ditandatangani secara elektronik memakai kop dari profil instansi.</p>
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr><th scope="col">Jenis dokumen</th><th scope="col">Jenis kertas</th><th scope="col">Jarak atas (mm)</th><th scope="col">Tindakan</th></tr>
+                </thead>
+                <tbody>
+                    {loop: $documents}
+                    <tr>
+                        <th scope="row">{$value.label}</th>
+                        <td>
+                            <select form="print-{$key}" name="paper" class="form-control" aria-label="Jenis kertas untuk {$value.label}">
+                                <option value="plain" {if: !$value.preprinted}selected{/if}>Kertas kosong</option>
+                                <option value="preprinted" {if: $value.preprinted}selected{/if}>Kertas berkop</option>
+                            </select>
+                        </td>
+                        <td><input type="number" class="form-control" form="print-{$key}" name="top_mm" required min="0" max="{$max_top_mm}" step="1" value="{$value.top_mm}" aria-label="Jarak atas untuk {$value.label}"></td>
+                        <td>
+                            <form id="print-{$key}" method="post" action="{?=url([ADMIN, 'settings', 'printsave'])?}">
+                                <input type="hidden" name="print_settings_token" value="{$print_settings_token}">
+                                <input type="hidden" name="document" value="{$key}">
+                                <button type="submit" class="btn btn-primary" aria-label="Simpan {$value.label}">Simpan</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {/loop}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

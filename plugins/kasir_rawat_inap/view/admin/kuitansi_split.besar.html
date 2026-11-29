@@ -35,9 +35,9 @@
     <div class="container" id="kuitansi" style="max-width: 900px;">
       <div class="row">
         <div class="col-xs-12 text-center">
-          <h3 style="margin-bottom:0;">{?=isset_or($settings.nama_instansi)?}</h3>
+          <!-- print-letterhead:kasir_rawat_inap_split --><h3 style="margin-bottom:0;">{?=isset_or($settings.nama_instansi)?}</h3>
           <div>{?=isset_or($settings.alamat)?}</div>
-          <hr style="margin:10px 0;">
+          <hr style="margin:10px 0;"><!-- /print-letterhead -->
           <h4 style="margin-top:0;">BUKTI PEMBAYARAN SPLIT BILL</h4>
         </div>
       </div>

@@ -57,46 +57,57 @@ $("#form").on("click","#no_reg", function(event){
   });
 });
 
-// tombol  diklik
-$("#form").on("click", "#simpan", function(event){
-  var baseURL = mlite.url + '/' + mlite.admin;
-  event.preventDefault();
-  var no_rawat = $('input:text[name=no_rawat]').val();
-  var no_reg = $('input:text[name=no_reg]').val();
-  var tgl_registrasi = $('#tgl_registrasi').val();
-  var jam_reg = $('#jam_reg').val();
-  var no_rkm_medis = $('input:text[name=no_rkm_medis]').val();
-  var kd_poli = $('select[name=kd_poli]').val();
-  var kd_dokter = $('select[name=kd_dokter]').val();
-  var kd_pj = $('select[name=kd_pj]').val();
-  //var stts_daftar = $('input:text[name=stts_daftar]').val();
-  var stts_daftar = $('input:hidden[name=stts_daftar]').val();
+function tampilkanStatusLab(response, form) {
+  var sukses = response && response.status === "success";
+  var message = response && response.message
+    ? response.message
+    : "Penyimpanan belum dapat dikonfirmasi. Periksa daftar sebelum mencoba kembali. Jika sesi berakhir, masuk kembali.";
 
-  var url = baseURL + '/laboratorium/save?t=' + mlite.token;
-
-  if(!(stts_daftar == 'Baru' || stts_daftar == 'Lama' || stts_daftar == '-')) {
-    bootbox.alert("Isian ada yang kosong. Atau ada tagihan belum diselesaikan. Silahkan hubungi kasir atau admin!");
-  } else {
-    $.post(url,{
-      no_rawat: no_rawat,
-      no_reg: no_reg,
-      tgl_registrasi: tgl_registrasi,
-      jam_reg: jam_reg,
-      no_rkm_medis: no_rkm_medis,
-      kd_poli: kd_poli,
-      kd_dokter: kd_dokter,
-      kd_pj: kd_pj,
-      stts_daftar: stts_daftar
-    } ,function(data) {
-      $("#display").show().load(baseURL + '/laboratorium/display?t=' + mlite.token);
-      bersih();
-      $("#status_pendaftaran").hide();
-      $('#notif').html("<div class=\"alert alert-success alert-dismissible fade in\" role=\"alert\" style=\"border-radius:0px;margin-top:-15px;\">"+
-      "Data pasien telah disimpan!"+
-      "<button type=\"button\" class=\"close\" data-dismiss=\"alert\" aria-label=\"Close\">&times;</button>"+
-      "</div>").show();
+  form.find(".lab-field-error").removeClass("has-error lab-field-error");
+  form.find("[data-lab-invalid]").removeAttr("aria-invalid data-lab-invalid");
+  var alert = $("<div>", {class: "alert alert-" + (sukses ? "success" : "danger"), role: sukses ? "status" : "alert"});
+  $("<p>").text(message).appendTo(alert);
+  var errors = response && response.errors;
+  if (errors && Object.keys(errors).length) {
+    var list = $("<ul>").appendTo(alert);
+    var targets = {no_rkm_medis: "pasien", kd_jenis_prw: "layanan", jam_rawat: "jam_reg", jml_tindakan: "jml_tindakan[]"};
+    $.each(errors, function (field, text) {
+      $("<li>").text(text).appendTo(list);
+      var input = form.find("[name]").filter(function () {
+        return this.name === (targets[field] || field);
+      }).first();
+      input.attr({"aria-invalid": "true", "data-lab-invalid": "1"}).closest(".form-group").addClass("has-error lab-field-error");
     });
   }
+  var feedback = form.find(".lab-save-feedback").first();
+  if (!feedback.length) feedback = $("#notif");
+  feedback.empty().append(alert).show();
+  if (!sukses) alert.attr("tabindex", "-1").trigger("focus");
+}
+
+$("#form").on("click", "#simpan", function (event) {
+  event.preventDefault();
+  var form = $(this).closest("#form");
+  var button = $(this).prop("disabled", true);
+  var baseURL = mlite.url + '/' + mlite.admin;
+  var input = {};
+  ["no_rawat", "no_reg", "tgl_registrasi", "jam_reg", "no_rkm_medis", "kd_dokter", "kd_pj"].forEach(function (field) {
+    input[field] = form.find("[name='" + field + "']").val();
+  });
+  input.registration_action = form.find("[name=no_rawat]").prop("disabled") ? "update" : "create";
+
+  $.post(baseURL + '/laboratorium/save?t=' + mlite.token, input, function (response) {
+    tampilkanStatusLab(response, form);
+    if (response.status !== "success") return;
+    $("#display").show().load(baseURL + '/laboratorium/display?t=' + mlite.token);
+    bersih();
+    form.find("[name=no_rawat], [name=no_reg]").prop("disabled", false);
+    $("#stts_daftar").empty().hide();
+  }, "json").fail(function (request) {
+    tampilkanStatusLab(request.responseJSON, form);
+  }).always(function () {
+    button.prop("disabled", false);
+  });
 });
 
 $("#display").on("click",".antrian", function(event){
@@ -512,60 +523,47 @@ $("#layanan").on("click", ".pilih_layanan", function(event){
   $('input:text[name=biaya]').val(biaya);
   $('input:hidden[name=kat]').val(kat);
 
+  var performer = $("#form_rincian [name=performer]");
+  var selected = $(this).attr("data-performer");
+  performer.val(performer.find("option").toArray().some(function (option) {return option.value === selected;}) ? selected : "default");
   $("#layanan").hide();
   $('#provider').show();
   $('#aturan_pakai').hide();
 });
 
-// ketika tombol simpan diklik
-$("#form_rincian").on("click", "#simpan_rincian", function(event){
-  var baseURL = mlite.url + '/' + mlite.admin;
+// Tambahkan pemeriksaan dan pertahankan formulir jika penyimpanan gagal.
+$("#form_rincian").on("click", "#simpan_rincian", function (event) {
   event.preventDefault();
+  var form = $(this).closest("#form_rincian");
+  var button = $(this).prop("disabled", true);
+  var baseURL = mlite.url + '/' + mlite.admin;
+  var input = {};
+  ["no_rawat", "kd_jenis_prw", "kode_provider", "tgl_perawatan", "status", "kat", "performer"].forEach(function (field) {
+    input[field] = form.find("[name='" + field + "']").val();
+  });
+  input.jam_rawat = form.find("[name='jam_reg']").val();
+  input.jml_tindakan = form.find("[name='jml_tindakan[]']").val();
 
-  var no_rawat        = $('input:text[name=no_rawat]').val();
-  var kd_jenis_prw 	  = $('input:hidden[name=kd_jenis_prw]').val();
-  var provider        = $('select[name=provider]').val();
-  var kode_provider   = $('input:text[name=kode_provider]').val();
-  var tgl_perawatan   = $('input:text[name=tgl_perawatan]').val();
-  var jam_rawat       = $('input:text[name=jam_reg]').val();
-  var biaya           = $('input:text[name=biaya]').val();
-  var aturan_pakai    = $('input:text[name=aturan_pakai]').val();
-  var kat             = $('input:hidden[name=kat]').val();
-  var jml_tindakan    = $('input:text[name=jml_tindakan]').val();
-  var status          = $('input:text[name=status]').val();
+  $.post(baseURL + '/laboratorium/savedetail?t=' + mlite.token, input, function (response) {
+    tampilkanStatusLab(response, form);
+    if (response.status !== "success") return;
 
-  var url = baseURL + '/laboratorium/savedetail?t=' + mlite.token;
-  $.post(url, {no_rawat : no_rawat,
-  kd_jenis_prw   : kd_jenis_prw,
-  provider       : provider,
-  kode_provider  : kode_provider,
-  tgl_perawatan  : tgl_perawatan,
-  jam_rawat      : jam_rawat,
-  biaya          : biaya,
-  aturan_pakai   : aturan_pakai,
-  kat            : kat,
-  jml_tindakan   : jml_tindakan,
-  status         : status
-  }, function(data) {
-    // tampilkan data
     $("#display").hide();
-    var url = baseURL + '/laboratorium/rincian?t=' + mlite.token;
-    $.post(url, {no_rawat : no_rawat, status: status
-    }, function(data) {
-      // tampilkan data
+    $.post(baseURL + '/laboratorium/rincian?t=' + mlite.token, {
+      no_rawat: input.no_rawat, status: input.status
+    }, function (data) {
       $("#rincian").html(data).show();
+    }).fail(function () {
+      tampilkanStatusLab({status: "error", message: "Pemeriksaan sudah disimpan, tetapi daftar belum dapat dimuat ulang. Buka kembali kunjungan untuk melihatnya."}, form);
     });
-    $('input:hidden[name=kd_jenis_prw]').val("");
-    $('input:text[name=nm_perawatan]').val("");
-    $('input:hidden[name=kat]').val("");
-    $('input:text[name=biaya]').val("");
-    $('input:text[name=nama_provider]').val("");
-    $('input:text[name=kode_provider]').val("");
-    $('input:text[name=jml_tindakan]').val("");
-    $('#notif').html("<div class=\"alert alert-success alert-dismissible fade in\" role=\"alert\" style=\"border-radius:0px;margin-top:-15px;\">"+
-    "Data pasien telah disimpan!"+
-    "<button type=\"button\" class=\"close\" data-dismiss=\"alert\" aria-label=\"Close\">&times;</button>"+
-    "</div>").show();
+
+    form.find("[name='kd_jenis_prw'], [name='nm_perawatan'], [name='kat'], [name='biaya'], [name='nama_provider'], [name='kode_provider'], [name='layanan']").val("");
+    form.find("[name='jml_tindakan[]']").val(1);
+    form.find("[name=performer]").val("default");
+  }, "json").fail(function (request) {
+    tampilkanStatusLab(request.responseJSON, form);
+  }).always(function () {
+    button.prop("disabled", false);
   });
 });
 
@@ -592,7 +590,8 @@ $("#rincian").on("click",".hapus_laboratorium", function(event){
         tgl_perawatan: tgl_perawatan,
         jam_rawat: jam_rawat,
         provider: provider
-      } ,function(data) {
+      }, function (response) {
+        if (response.status !== "success") return;
         var url = baseURL + '/laboratorium/rincian?t=' + mlite.token;
         $.post(url, {no_rawat : no_rawat, status: status
         }, function(data) {
@@ -600,9 +599,11 @@ $("#rincian").on("click",".hapus_laboratorium", function(event){
           $("#rincian").html(data).show();
         });
         $('#notif').html("<div class=\"alert alert-danger alert-dismissible fade in\" role=\"alert\" style=\"border-radius:0px;margin-top:-15px;\">"+
-        "Data rincian rawat jalan telah dihapus!"+
+        "Pemeriksaan laboratorium berhasil dihapus!"+
         "<button type=\"button\" class=\"close\" data-dismiss=\"alert\" aria-label=\"Close\">&times;</button>"+
         "</div>").show();
+      }, "json").fail(function (request) {
+        tampilkanStatusLab(request.responseJSON, $("#form_rincian"));
       });
     }
   });
@@ -737,3 +738,89 @@ $("#form_rincian").on("click","#jam_reg", function(event){
   }   
 
 {/if}
+
+$("#rincian").on("change", ".lab-result-input", function () {
+  var input = $(this);
+  var current = this.value;
+  if (current === input.attr("data-saved")) return;
+  var data = this.dataset;
+  var message = input.siblings(".lab-result-feedback");
+  var url = mlite.url + '/' + mlite.admin + '/laboratorium/' + (data.field === "nilai" ? "savenilai" : "saveketerangan");
+  input.prop("disabled", true);
+  message.text("Menyimpan…");
+  $.post(url + '?t=' + mlite.token, {
+    no_rawat: data.no_rawat, tgl_periksa: data.tgl_periksa, jam: data.jam,
+    id_template: data.id_template, value: current
+  }, function (response) {
+    input.val(response.value).attr("data-saved", response.value).removeAttr("aria-invalid");
+    message.text(response.message).removeClass("text-danger");
+  }, "json").fail(function (request) {
+    input.attr("aria-invalid", "true");
+    message.text(request.responseJSON?.message || "Hasil belum dapat dikonfirmasi. Periksa koneksi dan coba lagi.")
+      .addClass("text-danger");
+  }).always(function () {
+    input.prop("disabled", false);
+  });
+});
+
+$("#rincian").on("click", ".lab-finalize", function () {
+  var button = $(this);
+  var data = this.dataset;
+  var feedback = $("#lab-final-feedback");
+  var hasPending = $("#rincian .lab-result-input").toArray().some(function (input) {
+    return input.dataset.no_rawat === data.no_rawat && input.dataset.kd_jenis_prw === data.kd_jenis_prw &&
+      input.dataset.tgl_periksa === data.tgl_periksa && input.dataset.jam === data.jam &&
+      (input.disabled || input.value !== input.dataset.saved);
+  });
+  if (hasPending) {
+    feedback.attr("class", "alert alert-danger").text("Tunggu penyimpanan hasil selesai atau perbaiki isian yang gagal disimpan.").trigger("focus");
+    return;
+  }
+  bootbox.confirm("Finalkan hasil pemeriksaan ini? Hasil yang difinalkan akan dikunci.", function (confirm) {
+    if (!confirm) return;
+    var base = mlite.url + '/' + mlite.admin + '/laboratorium/';
+    button.prop("disabled", true);
+    $.post(base + 'finalisasihasil?t=' + mlite.token, {
+      no_rawat: data.no_rawat, kd_jenis_prw: data.kd_jenis_prw, tgl_periksa: data.tgl_periksa, jam: data.jam
+    }, function (response) {
+      var status = $("#form_rincian [name=status]").val();
+      $.post(base + 'rincian?t=' + mlite.token, {no_rawat: data.no_rawat, status: status}, function (html) {
+        $("#rincian").html(html);
+        $("#lab-final-feedback").addClass("alert alert-success").text(response.message);
+      }).fail(function () {
+        feedback.attr("class", "alert alert-success").text(response.message + " Muat ulang rincian untuk melihat hasil.");
+      });
+    }, "json").fail(function (request) {
+      feedback.attr("class", "alert alert-danger").text(request.responseJSON?.message || "Finalisasi belum dapat dikonfirmasi. Muat ulang rincian.")
+        .trigger("focus");
+      button.prop("disabled", false);
+    });
+  });
+});
+
+$("#rincian").on("click", ".validasi_permintaan_lab", function () {
+  var button = $(this);
+  var data = this.dataset;
+  var base = mlite.url + '/' + mlite.admin + '/laboratorium/';
+  bootbox.confirm("Validasi permintaan laboratorium ini?", function (confirmed) {
+    if (!confirmed) return;
+    button.prop("disabled", true);
+    var performers = Object.create(null);
+    $("#rincian .lab-order-performer").each(function () {
+      if (this.dataset.order === data.noorder) performers[this.dataset.treatment] = this.value;
+    });
+    $.post(base + 'validasipermintaanlab?t=' + mlite.token, {
+      no_rawat: data.no_rawat, noorder: data.noorder, performers: performers
+    }, function (response) {
+      var status = $("#form_rincian [name=status]").val();
+      $.post(base + 'rincian?t=' + mlite.token, {no_rawat: data.no_rawat, status: status}, function (html) {
+        $("#rincian").html(html);
+        $("#lab-final-feedback").addClass("alert alert-success").text(response.message);
+      });
+    }, "json").fail(function (request) {
+      $("#lab-final-feedback").attr("class", "alert alert-danger")
+        .text(request.responseJSON?.message || "Validasi belum dapat dikonfirmasi. Muat ulang rincian.").trigger("focus");
+      button.prop("disabled", false);
+    });
+  });
+});

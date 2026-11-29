@@ -32,8 +32,8 @@
 </head>
 <body>
     <div class="header">
-        <h2>{?=isset_or($settings.nama_instansi)?}</h2>
-        <p>{?=isset_or($settings.alamat)?} - {?=isset_or($settings.kota)?}</p>
+        <!-- print-letterhead:penyakit_ralan --><h2>{?=isset_or($settings.nama_instansi)?}</h2>
+        <p>{?=isset_or($settings.alamat)?} - {?=isset_or($settings.kota)?}</p><!-- /print-letterhead -->
         <h3>Laporan 10 Besar Penyakit Rawat Jalan</h3>
         <p>Periode: {?=isset_or($tgl_awal)?} s/d {?=isset_or($tgl_akhir)?}</p>
     </div>

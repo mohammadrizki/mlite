@@ -108,8 +108,8 @@
 </head>
 <body>
     <div class="header">
-        <h2>{?=isset_or($settings.nama_instansi)?}</h2>
-        <h3>{?=isset_or($settings.alamat)?}</h3>
+        <!-- print-letterhead:neraca --><h2>{?=isset_or($settings.nama_instansi)?}</h2>
+        <h3>{?=isset_or($settings.alamat)?}</h3><!-- /print-letterhead -->
         <h3>LAPORAN NERACA</h3>
         <h4>Periode {?=date('d-m-Y', strtotime($tgl_awal))?} s/d {?=date('d-m-Y', strtotime($tgl_akhir))?}</h4>
     </div>

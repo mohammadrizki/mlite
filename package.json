@@ -1,0 +1,15 @@
+{
+  "name": "mlite-theme",
+  "private": true,
+  "scripts": {
+    "build:theme": "tailwindcss -i ./themes/admin/src/theme.css -o ./themes/admin/dist/theme.css --minify && esbuild ./themes/admin/src/theme.js --bundle --minify --legal-comments=linked --outfile=./themes/admin/dist/theme.js"
+  },
+  "devDependencies": {
+    "@preline/dropdown": "5.1.0",
+    "@preline/overlay": "5.1.0",
+    "@preline/tabs": "5.1.0",
+    "@tailwindcss/cli": "4.3.5",
+    "esbuild": "0.28.2",
+    "tailwindcss": "4.3.5"
+  }
+}

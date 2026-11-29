@@ -4,6 +4,7 @@ namespace Plugins\Settings;
 
 use Systems\AdminModule;
 use Systems\Lib\License;
+use Systems\Lib\PrintLayout;
 use Systems\Lib\HttpRequest;
 
 use ZipArchive;
@@ -23,6 +24,7 @@ class Admin extends AdminModule
         return [
             'Pengaturan'          => 'manage',
             'Umum'          => 'general',
+            'Cetak'         => 'print',
             'Tema' => 'theme',
             'Pembaruan'          => 'updates',
             'Backup & Restore'   => 'backuprestore',
@@ -33,11 +35,65 @@ class Admin extends AdminModule
     {
       $sub_modules = [
         ['name' => 'Pengaturan Umum', 'url' => url([ADMIN, 'settings', 'general']), 'icon' => 'wrench', 'desc' => 'Pengaturan umum mLITE'],
+        ['name' => 'Pengaturan Cetak', 'url' => url([ADMIN, 'settings', 'print']), 'icon' => 'print', 'desc' => 'Jenis kertas dan jarak kop per dokumen'],
         ['name' => 'Tema Publik', 'url' => url([ADMIN, 'settings', 'theme']), 'icon' => 'cubes', 'desc' => 'Pengaturan tema tampilan publik'],
         ['name' => 'Pembaruan Sistem', 'url' => url([ADMIN, 'settings', 'updates']), 'icon' => 'cubes', 'desc' => 'Pembaruan sistem'],
         ['name' => 'Backup & Restore', 'url' => url([ADMIN, 'settings', 'backuprestore']), 'icon' => 'database', 'desc' => 'Backup dan restore database'],
       ];
       return $this->draw('manage.html', ['sub_modules' => htmlspecialchars_array($sub_modules)]);
+    }
+
+    public function getPrint()
+    {
+        $this->requirePrintAdmin();
+        $_SESSION['print_settings_token'] ??= bin2hex(random_bytes(32));
+
+        $documents = [];
+        foreach (PrintLayout::DOCUMENTS as $key => $label) {
+            $documents[$key] = ['label' => $label] + PrintLayout::profile($this->settings, $key);
+        }
+
+        return $this->draw('print.html', [
+            'documents' => $documents,
+            'print_settings_token' => $_SESSION['print_settings_token'],
+            'max_top_mm' => PrintLayout::MAX_TOP_MM,
+        ]);
+    }
+
+    public function postPrintSave()
+    {
+        $this->requirePrintAdmin();
+        $url = url([ADMIN, 'settings', 'print']);
+        $token = $_POST['print_settings_token'] ?? null;
+        if (!isset($_SESSION['print_settings_token']) || !is_string($token)
+            || !hash_equals($_SESSION['print_settings_token'], $token)) {
+            http_response_code(403);
+            exit;
+        }
+
+        $document = $_POST['document'] ?? null;
+        $paper = $_POST['paper'] ?? null;
+        $top = PrintLayout::validTop($_POST['top_mm'] ?? null);
+        if (!is_string($document) || !isset(PrintLayout::DOCUMENTS[$document])
+            || !in_array($paper, ['plain', 'preprinted'], true) || $top === null) {
+            $this->notify('failure', 'Pilih jenis kertas dan isi jarak atas dalam milimeter sesuai rentang.');
+            redirect($url);
+        }
+
+        $profile = json_encode(['paper' => $paper, 'top_mm' => $top]);
+        $saved = $this->settings->upsert('print_layout', $document, $profile);
+        $this->notify($saved ? 'success' : 'failure', $saved
+            ? 'Pengaturan cetak disimpan untuk ' . PrintLayout::DOCUMENTS[$document] . '.'
+            : 'Pengaturan cetak gagal disimpan.');
+        redirect($url);
+    }
+
+    private function requirePrintAdmin(): void
+    {
+        if ($this->core->getUserInfo('role') !== 'admin') {
+            http_response_code(403);
+            exit('Anda tidak memiliki hak akses untuk pengaturan cetak.');
+        }
     }
 
     public function getGeneral()

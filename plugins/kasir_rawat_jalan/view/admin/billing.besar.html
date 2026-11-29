@@ -29,13 +29,13 @@
 		<div id="faktur">
 		<center>
 		<table  rules='rows' width="700px" style="font-size: 11px;font-family: verdana, sans-serif;">
-			<tr>
+			<!-- print-letterhead:kasir_rawat_jalan_billing --><tr>
 			<td colspan="3">
 				<strong style="font-size: 15pt;" >{?=isset_or($settings.nama_instansi)?}</strong>
 			</td>
-			</tr>
+			</tr><!-- /print-letterhead -->
 			<tr>
-			<td width="80px">
+			<!-- print-letterhead:kasir_rawat_jalan_billing --><td width="80px">
 				<img width="70px" src='{?=url()?}/{?=isset_or($settings.logo)?}' />
 			</td>
 			<td>
@@ -43,7 +43,7 @@
 				{?=isset_or($settings.alamat)?}<br>
 				 Telp : {?=isset_or($settings.nomor_telepon)?}<br>
          E-Mail : {?=isset_or($settings.email)?}<br>
-				Website : {?=isset_or($settings.website)?}</p></td>
+				Website : {?=isset_or($settings.website)?}</p></td><!-- /print-letterhead -->
 			<td align="right"><strong   style="font-size: 12px" >BUKTI PEMBAYARAN</strong>
 				<p align="right" style="font-size: 10px;">
 				Kode Faktur : {?=isset_or($billing.kd_billing)?}<br>

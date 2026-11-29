@@ -143,7 +143,7 @@ class Admin extends AdminModule
           'orientation' => 'L'
       ]);
 
-      $mpdf->SetHTMLHeader($this->core->setPrintHeader());
+      $mpdf->SetHTMLHeader($this->core->setPrintHeader('pendonor'));
       $mpdf->SetHTMLFooter($this->core->setPrintFooter());
 
       // ambil data yang sama
@@ -156,7 +156,7 @@ class Admin extends AdminModule
       $html = $this->draw('cetak.utd.html', ['cetak' => $cetak]);
 
       $mpdf->WriteHTML(
-          $this->core->setPrintCss(),
+          $this->core->setPrintCss('pendonor'),
           \Mpdf\HTMLParserMode::HEADER_CSS
       );
 

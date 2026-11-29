@@ -43,8 +43,8 @@
 </head>
 <body>
     <div class="header">
-        <h2>{?=isset_or($settings.nama_instansi)?}</h2>
-        <p>{?=isset_or($settings.alamat)?} - {?=isset_or($settings.kota)?}</p>
+        <!-- print-letterhead:penilaian_efektifitas --><h2>{?=isset_or($settings.nama_instansi)?}</h2>
+        <p>{?=isset_or($settings.alamat)?} - {?=isset_or($settings.kota)?}</p><!-- /print-letterhead -->
         <h3>Penilaian Efektifitas ERM</h3>
         <p>Periode: {?=isset_or($tgl_awal)?} s/d {?=isset_or($tgl_akhir)?} &mdash; Status: {?=isset_or($status)?}</p>
     </div>

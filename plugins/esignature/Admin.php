@@ -240,9 +240,7 @@ class Admin extends AdminModule
                           .tbl_form td.label { width: 25%; background: #f5f5f5; font-weight: bold; }
                           .tbl_form td.value { width: 75%; }
                           .meta-info { color: #666; font-size: 0.9em; font-style: italic; }
-                          h1.title-hospital { font-size: 22px; text-align: center; margin: 0 0 3px; }
-                          .sub-hospital { text-align: center; font-size: 12px; color: #555; margin: 0 0 10px; }
-                        </style><div class="content">';
+                        </style><div class="content">' . $this->core->setPrintHeader();
                         $contentFile = WEBAPPS_PATH . '/../admin/tmp/'.$ref_type.'.html';
                         if (file_exists($contentFile)) {
                             $rawContent = file_get_contents($contentFile);
@@ -447,7 +445,7 @@ class Admin extends AdminModule
             $this->tpl->set('esignature', $latest_sig);
             
             $template_file = MODULES.'/esignature/view/admin/templates/'.($ref_type == 'resep' ? 'resep' : $ref_type).'.html';
-            $html = $this->tpl->draw($template_file, true);
+            $html = $this->tpl->draw($template_file, true, electronic: true);
         } else {
             // Original generic logic + FALLBACK OTOMATIS GENERATE KONTEN ERM JIKA FILE TIDAK ADA
             $html = '
@@ -464,11 +462,9 @@ class Admin extends AdminModule
                 .tbl_form td.value { width: 75%; }
                 .section-title { font-size: 1.1em; font-weight: bold; margin: 18px 0 8px; padding: 6px 10px; background: #eef3fb; border-left: 4px solid #2a6ebb; color: #1e3a5f; }
                 .meta-info { color: #666; font-size: 0.9em; font-style: italic; }
-                h1.title-hospital { font-size: 22px; text-align: center; margin: 0 0 3px; }
-                .sub-hospital { text-align: center; font-size: 12px; color: #555; margin: 0 0 10px; }
             </style>
             
-            <div class="content">';
+            <div class="content">' . $this->core->setPrintHeader();
             
             // Load external content
             $contentFile = WEBAPPS_PATH . '/../admin/tmp/'.$ref_type.'.html';
@@ -783,10 +779,6 @@ class Admin extends AdminModule
             return '';
         }
 
-        $settings_rs = $this->settings('settings');
-        $nama_rs = htmlspecialchars($settings_rs['nama_instansi'] ?? 'Rumah Sakit', ENT_QUOTES, 'UTF-8');
-        $alamat_rs = htmlspecialchars($settings_rs['alamat_instansi'] ?? '', ENT_QUOTES, 'UTF-8');
-        $telp_rs = htmlspecialchars(trim(($settings_rs['kota_instansi'] ?? '').' · Telp. '.($settings_rs['telp_instansi'] ?? '')), ENT_QUOTES, 'UTF-8');
 
         $e = function ($v, $alt='-') use (&$reg) {
             $val = $reg[$v] ?? null;
@@ -851,10 +843,7 @@ class Admin extends AdminModule
         };
         $sec = function ($t) { return '<div class="section-title">'.htmlspecialchars($t, ENT_QUOTES, 'UTF-8').'</div>'; };
 
-        $html5 = '<h1 class="title-hospital">'.$nama_rs.'</h1>';
-        $html5 .= '<div class="sub-hospital">'.($alamat_rs ? rtrim($alamat_rs, '.').' · ' : '').$telp_rs.'</div>';
-        $html5 .= '<hr>';
-        $html5 .= '<div style="display:table;width:100%;"><div style="display:table-cell;width:70%;"><b style="font-size:16px;">Rekam Medis Rawat Jalan</b></div>';
+        $html5 = '<div style="display:table;width:100%;"><div style="display:table-cell;width:70%;"><b style="font-size:16px;">Rekam Medis Rawat Jalan</b></div>';
         $html5 .= '<div style="display:table-cell;width:30%;text-align:right;">Tanggal Cetak: <b>'.htmlspecialchars(dateIndonesia(date('Y-m-d')).' '.date('H:i')).'</b></div></div>';
 
         $html5 .= $sec('1. Identitas Pasien & Kunjungan');

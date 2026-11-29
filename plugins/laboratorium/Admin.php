@@ -89,7 +89,50 @@ class Admin extends AdminModule
   {
     return [
       'Kelola' => 'manage',
+      'Rekap Rujukan Eksternal' => 'rekaprujukan',
     ];
+  }
+
+  public function getRekapRujukan()
+  {
+    if (!$this->core->checkPermission($this->core->getUserInfo('username'), 'can_read', 'laboratorium')) {
+      http_response_code(403);
+      exit('Anda tidak memiliki izin melihat rekap laboratorium.');
+    }
+    $lab = $this->labResults();
+    $filters = [
+      'from' => is_string($_GET['from'] ?? null) ? $_GET['from'] : date('Y-m-01'),
+      'to' => is_string($_GET['to'] ?? null) ? $_GET['to'] : date('Y-m-d'),
+      'partner' => is_string($_GET['partner'] ?? null) ? $_GET['partner'] : '',
+      'treatment' => is_string($_GET['treatment'] ?? null) ? $_GET['treatment'] : '',
+    ];
+    $valid = $this->examDate($filters['from']) && $this->examDate($filters['to']) && $filters['from'] <= $filters['to'];
+    $where = "e.mode_pelaksana = 'external' AND e.tgl_periksa BETWEEN ? AND ?";
+    $values = [$filters['from'], $filters['to']];
+    foreach (['partner' => 'kode_lab_mitra', 'treatment' => 'kd_jenis_prw'] as $key => $column) {
+      if ($filters[$key] !== '') {
+        $where .= " AND e.$column = ?";
+        $values[] = $filters[$key];
+      }
+    }
+    $partners = $lab->partners();
+    $treatments = $lab->rows('SELECT kd_jenis_prw, nm_perawatan FROM jns_perawatan_lab ORDER BY nm_perawatan, kd_jenis_prw');
+    $params = $filters + ['t' => $_SESSION['token'] ?? ''];
+    $page = max(1, (int) ($_GET['page'] ?? 1));
+    $count = $valid ? (int) $lab->first("SELECT COUNT(*) AS total FROM periksa_lab e WHERE $where", $values)['total'] : 0;
+    $page = min($page, max(1, (int) ceil($count / 50)));
+    $offset = ($page - 1) * 50;
+    $rows = $valid ? $lab->rows("SELECT e.tgl_periksa, e.jam, e.no_rawat, e.noorder_lab, e.kd_jenis_prw,
+        j.nm_perawatan, e.kode_lab_mitra, e.nama_lab_mitra, e.biaya
+      FROM periksa_lab e LEFT JOIN jns_perawatan_lab j ON j.kd_jenis_prw = e.kd_jenis_prw
+      WHERE $where ORDER BY e.tgl_periksa DESC, e.jam DESC, e.no_rawat, e.kd_jenis_prw LIMIT 50 OFFSET $offset", $values) : [];
+    $route = url() . '/' . ADMIN . '/laboratorium/rekaprujukan?';
+    return $this->draw('rekap.rujukan.html', $this->tpl->noParse_array(htmlspecialchars_array([
+      'valid' => $valid, 'filters' => $filters, 'partners' => $partners, 'treatments' => $treatments,
+      'rows' => $rows, 'count' => $count, 'token' => $params['t'],
+      'previous' => $page > 1 ? $route . http_build_query($params + ['page' => $page - 1]) : '',
+      'next' => $page * 50 < $count ? $route . http_build_query($params + ['page' => $page + 1]) : '',
+    ])));
   }
 
   public function apiList()
@@ -412,6 +455,10 @@ class Admin extends AdminModule
     try {
       if ($input['kat'] == 'laboratorium') {
         $jns_perawatan = $this->db('jns_perawatan_lab')->where('kd_jenis_prw', $input['kd_jenis_prw'])->oneArray();
+        if (!$jns_perawatan) {
+          return ['status' => 'error', 'message' => 'Tindakan laboratorium tidak ditemukan.'];
+        }
+        $performer = $this->labResults()->performer($jns_perawatan, $input['performer'] ?? 'default');
         for ($i = 0; $i < $input['jml_tindakan']; $i++) {
           $periksa_lab = $this->db('periksa_lab')
             ->save([
@@ -430,8 +477,9 @@ class Admin extends AdminModule
               'menejemen' => $jns_perawatan['menejemen'],
               'biaya' => $jns_perawatan['total_byr'],
               'kd_dokter' => $input['kd_dokter'] ?? $this->settings->get('settings.pj_laboratorium'),
-              'status' => $input['status']
-            ]);
+              'status' => $input['status'],
+              'kategori' => $jns_perawatan['kategori']
+            ] + $performer);
         }
         if (isset($periksa_lab) && $periksa_lab) {
           $template_laboratorium = $this->db('template_laboratorium')->where('kd_jenis_prw', $input['kd_jenis_prw'])->toArray();
@@ -463,6 +511,8 @@ class Admin extends AdminModule
       } else {
         return ['status' => 'error', 'message' => 'Category not supported'];
       }
+    } catch (\InvalidArgumentException $e) {
+      return ['status' => 'error', 'message' => $e->getMessage()];
     } catch (\PDOException $e) {
       $message = $e->getMessage();
       $message = preg_replace('/`[^`]+`\./', '', $message);
@@ -485,28 +535,7 @@ class Admin extends AdminModule
       return ['status' => 'error', 'message' => 'Data incomplete'];
     }
 
-    try {
-      $this->db('periksa_lab')
-        ->where('no_rawat', $input['no_rawat'])
-        ->where('kd_jenis_prw', $input['kd_jenis_prw'])
-        ->where('tgl_periksa', $input['tgl_perawatan'])
-        ->where('jam', $input['jam_rawat'])
-        ->where('status', 'Ralan')
-        ->delete();
-
-      $this->db('detail_periksa_lab')
-        ->where('no_rawat', $input['no_rawat'])
-        ->where('kd_jenis_prw', $input['kd_jenis_prw'])
-        ->where('tgl_periksa', $input['tgl_perawatan'])
-        ->where('jam', $input['jam_rawat'])
-        ->delete();
-
-      return ['status' => 'success', 'message' => 'Detail deleted'];
-    } catch (\PDOException $e) {
-      $message = $e->getMessage();
-      $message = preg_replace('/`[^`]+`\./', '', $message);
-      return ['status' => 'error', 'message' => htmlspecialchars_array($message)];
-    }
+    return $this->deleteLabExam($input);
   }
 
   public function apiSaveValidasi()
@@ -520,68 +549,7 @@ class Admin extends AdminModule
     if (!is_array($input))
       $input = $_POST;
 
-    if (empty($input['no_rawat']) || empty($input['noorder']) || empty($input['tgl_permintaan']) || empty($input['jam_permintaan'])) {
-      return ['status' => 'error', 'message' => 'Data incomplete'];
-    }
-
-    try {
-      $permintaan_lab = $this->db('permintaan_lab')->where('no_rawat', $input['no_rawat'])->where('noorder', $input['noorder'])->oneArray();
-      $this->db('permintaan_lab')->where('no_rawat', $input['no_rawat'])->where('noorder', $input['noorder'])->save(['tgl_sampel' => date('Y-m-d'), 'jam_sampel' => date('H:i:s')]);
-      $permintaan_pemeriksaan_lab = $this->db('permintaan_pemeriksaan_lab')->where('noorder', $input['noorder'])->toArray();
-
-      foreach ($permintaan_pemeriksaan_lab as $row) {
-        $jns_perawatan = $this->db('jns_perawatan_lab')->where('kd_jenis_prw', $row['kd_jenis_prw'])->oneArray();
-        $this->db('periksa_lab')
-          ->save([
-            'no_rawat' => $input['no_rawat'],
-            'nip' => $this->core->getUserInfo('username', null, true),
-            'kd_jenis_prw' => $row['kd_jenis_prw'],
-            'tgl_periksa' => $input['tgl_permintaan'],
-            'jam' => $input['jam_permintaan'],
-            'dokter_perujuk' => $permintaan_lab['dokter_perujuk'],
-            'bagian_rs' => $jns_perawatan['bagian_rs'],
-            'bhp' => $jns_perawatan['bhp'],
-            'tarif_perujuk' => $jns_perawatan['tarif_perujuk'],
-            'tarif_tindakan_dokter' => $jns_perawatan['tarif_tindakan_dokter'],
-            'tarif_tindakan_petugas' => $jns_perawatan['tarif_tindakan_petugas'],
-            'kso' => $jns_perawatan['kso'],
-            'menejemen' => $jns_perawatan['menejemen'],
-            'biaya' => $jns_perawatan['total_byr'],
-            'kd_dokter' => $this->settings->get('settings.pj_laboratorium'),
-            'status' => $input['status'] ?? 'Ralan',
-            'kategori' => 'PK'
-          ]);
-
-        $permintaan_detail_permintaan_lab = $this->db('permintaan_detail_permintaan_lab')->where('noorder', $input['noorder'])->where('kd_jenis_prw', $row['kd_jenis_prw'])->toArray();
-        foreach ($permintaan_detail_permintaan_lab as $row2) {
-          $template_laboratorium = $this->db('template_laboratorium')->where('kd_jenis_prw', $row2['kd_jenis_prw'])->where('id_template', $row2['id_template'])->oneArray();
-          $this->db('detail_periksa_lab')
-            ->save([
-              'no_rawat' => $input['no_rawat'],
-              'kd_jenis_prw' => $row2['kd_jenis_prw'],
-              'tgl_periksa' => $input['tgl_permintaan'],
-              'jam' => $input['jam_permintaan'],
-              'id_template' => $row2['id_template'],
-              'nilai' => '',
-              'nilai_rujukan' => $template_laboratorium['nilai_rujukan_ld'],
-              'keterangan' => '',
-              'bagian_rs' => $template_laboratorium['bagian_rs'],
-              'bhp' => $template_laboratorium['bhp'],
-              'bagian_perujuk' => $template_laboratorium['bagian_perujuk'],
-              'bagian_dokter' => $template_laboratorium['bagian_dokter'],
-              'bagian_laborat' => $template_laboratorium['bagian_laborat'],
-              'kso' => $template_laboratorium['kso'],
-              'menejemen' => $template_laboratorium['menejemen'],
-              'biaya_item' => $template_laboratorium['biaya_item']
-            ]);
-        }
-      }
-      return ['status' => 'success', 'message' => 'Permintaan validated'];
-    } catch (\PDOException $e) {
-      $message = $e->getMessage();
-      $message = preg_replace('/`[^`]+`\./', '', $message);
-      return ['status' => 'error', 'message' => htmlspecialchars_array($message)];
-    }
+    return $this->validateLabOrder($input, $this->core->getUserInfo('username', null, true) ?: $username);
   }
 
   public function apiShowDetail($status = null, $no_rawat = null, $noorder = null)
@@ -642,31 +610,7 @@ class Admin extends AdminModule
     if (!is_array($input))
       $input = $_POST;
 
-    try {
-      $hasil = $this->db('detail_periksa_lab')
-        ->where('no_rawat', $input['no_rawat'])
-        ->where('tgl_periksa', $input['tgl_periksa'])
-        ->where('jam', $input['jam'])
-        ->where('id_template', $input['id_template'])
-        ->save([
-          'nilai' => $input['value']
-        ]);
-
-      if ($hasil) {
-        $this->db('permintaan_lab')
-          ->where('no_rawat', $input['no_rawat'])
-          ->where('tgl_permintaan', $input['tgl_periksa'])
-          ->where('jam_permintaan', $input['jam'])
-          ->save([
-            'tgl_hasil' => date('Y-m-d'),
-            'jam_hasil' => date('H:i:s')
-          ]);
-        return ['status' => 'success', 'message' => 'Nilai saved'];
-      }
-      return ['status' => 'error', 'message' => 'Failed to save nilai'];
-    } catch (\PDOException $e) {
-      return ['status' => 'error', 'message' => $e->getMessage()];
-    }
+    return $this->saveLabResult($input, 'nilai');
   }
 
   public function apiSaveKeterangan()
@@ -680,19 +624,7 @@ class Admin extends AdminModule
     if (!is_array($input))
       $input = $_POST;
 
-    try {
-      $this->db('detail_periksa_lab')
-        ->where('no_rawat', $input['no_rawat'])
-        ->where('tgl_periksa', $input['tgl_periksa'])
-        ->where('jam', $input['jam'])
-        ->where('id_template', $input['id_template'])
-        ->save([
-          'keterangan' => $input['value']
-        ]);
-      return ['status' => 'success', 'message' => 'Keterangan saved'];
-    } catch (\PDOException $e) {
-      return ['status' => 'error', 'message' => $e->getMessage()];
-    }
+    return $this->saveLabResult($input, 'keterangan');
   }
 
   public function anyManage($type = "ralan")
@@ -717,7 +649,7 @@ class Admin extends AdminModule
     }
     $cek_vclaim = $this->db('mlite_modules')->where('dir', 'vclaim')->oneArray();
     $this->_Display($tgl_kunjungan, $tgl_kunjungan_akhir, $status_periksa, $status_pulang, $status_bayar, $type);
-    return $this->draw('manage.html', ['rawat_jalan' => htmlspecialchars_array($this->assign), 'cek_vclaim' => htmlspecialchars_array($cek_vclaim), 'type' => $type, 'no_rawat_baru' => '', 'no_reg_baru' => '']);
+    return $this->draw('manage.html', ['rawat_jalan' => htmlspecialchars_array($this->assign), 'lab_partners' => $this->tpl->noParse_array(htmlspecialchars_array(array_filter($this->labResults()->partners(), static fn($partner) => (int) $partner['aktif'] === 1))), 'cek_vclaim' => htmlspecialchars_array($cek_vclaim), 'type' => $type, 'no_rawat_baru' => '', 'no_reg_baru' => '']);
   }
 
   public function anyDisplay()
@@ -1072,56 +1004,116 @@ class Admin extends AdminModule
     exit();
   }
 
+  private function saveResponse(int $code, string $message, array $errors = []): void
+  {
+    http_response_code($code);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['status' => $code < 400 ? 'success' : 'error', 'message' => $message, 'errors' => $errors]);
+    exit;
+  }
+
+  private function examDate(string $value): bool
+  {
+    return preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $value, $parts)
+      && checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1]);
+  }
+
+  private function examTime(string $value): bool
+  {
+    return (bool) preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/D', $value);
+  }
+
   public function postSave()
   {
-    if (!$this->db('reg_periksa')->where('no_rawat', $_POST['no_rawat'])->oneArray()) {
+    $input = [];
+    foreach (['no_rawat', 'no_reg', 'tgl_registrasi', 'jam_reg', 'no_rkm_medis', 'kd_dokter', 'kd_pj'] as $key) {
+      $input[$key] = is_string($_POST[$key] ?? null) ? trim($_POST[$key]) : '';
+    }
 
-      $_POST['status_lanjut'] = 'Ralan';
-      $_POST['stts'] = 'Belum';
-      $_POST['status_bayar'] = 'Belum Bayar';
-      $_POST['p_jawab'] = '-';
-      $_POST['almt_pj'] = '-';
-      $_POST['hubunganpj'] = '-';
-
-      $poliklinik = $this->db('poliklinik')->where('kd_poli', $this->settings('settings', 'laboratorium'))->oneArray();
-
-      $_POST['biaya_reg'] = $poliklinik['registrasi'];
-
-      $pasien = $this->db('pasien')->where('no_rkm_medis', $_POST['no_rkm_medis'])->oneArray();
-
-      $birthDate = new \DateTime($pasien['tgl_lahir']);
-      $today = new \DateTime("today");
-      $umur_daftar = "0";
-      $status_umur = 'Hr';
-      if ($birthDate < $today) {
-        $y = $today->diff($birthDate)->y;
-        $m = $today->diff($birthDate)->m;
-        $d = $today->diff($birthDate)->d;
-        $umur_daftar = $d;
-        $status_umur = "Hr";
-        if ($y != '0') {
-          $umur_daftar = $y;
-          $status_umur = "Th";
-        }
-        if ($y == '0' && $m != '0') {
-          $umur_daftar = $m;
-          $status_umur = "Bl";
-        }
+    $editing = false;
+    try {
+      $visit = $input['no_rawat'] !== '' ? $this->db('reg_periksa')->where('no_rawat', $input['no_rawat'])->oneArray() : null;
+      $editing = ($_POST['registration_action'] ?? null) === 'update' ||
+        (!isset($_POST['registration_action']) && $visit);
+      $username = $this->core->getUserInfo('username');
+      if (!$this->core->checkPermission($username, $editing ? 'can_update' : 'can_create', 'laboratorium')) {
+        $this->saveResponse(403, 'Anda tidak memiliki izin untuk menyimpan pendaftaran laboratorium.');
+      }
+      $errors = [];
+      if (!$this->db('dokter')->where('kd_dokter', $input['kd_dokter'])->oneArray()) {
+        $errors['kd_dokter'] = 'Pilih dokter dari daftar. Hubungi admin jika daftar dokter kosong.';
+      }
+      if (!$this->db('penjab')->where('kd_pj', $input['kd_pj'])->oneArray()) {
+        $errors['kd_pj'] = 'Pilih penjamin dari daftar. Hubungi admin jika pilihan belum tersedia.';
       }
 
-      $_POST['umurdaftar'] = $umur_daftar;
-      $_POST['sttsumur'] = $status_umur;
-      $_POST['status_poli'] = 'Lama';
-      $_POST['kd_poli'] = $this->settings('settings', 'laboratorium');
+      if ($editing) {
+        if (!$visit || $visit['no_rkm_medis'] !== $input['no_rkm_medis']) {
+          $this->saveResponse(409, 'Kunjungan tidak ditemukan untuk pasien ini. Buka kembali kunjungan dari daftar.');
+        }
+        if ($errors) {
+          $this->saveResponse(422, 'Periksa pendaftaran laboratorium.', $errors);
+        }
+        $this->db('reg_periksa')->where('no_rawat', $input['no_rawat'])->update([
+          'kd_dokter' => $input['kd_dokter'],
+          'kd_pj' => $input['kd_pj'],
+        ]);
+        $this->saveResponse(200, 'Pendaftaran laboratorium berhasil diperbarui.');
+      }
 
-      $query = $this->db('reg_periksa')->save($_POST);
-    } else {
-      $query = $this->db('reg_periksa')->where('no_rawat', $_POST['no_rawat'])->update([
-        'kd_dokter' => $_POST['kd_dokter'],
-        'kd_pj' => $_POST['kd_pj']
+      $patient = $input['no_rkm_medis'] !== ''
+        ? $this->db('pasien')->where('no_rkm_medis', $input['no_rkm_medis'])->oneArray() : null;
+      if (!$patient) {
+        $errors['no_rkm_medis'] = 'Cari dan pilih pasien dari daftar hasil pencarian.';
+      }
+      if ($input['no_rawat'] === '' || strlen($input['no_rawat']) > 17) {
+        $errors['no_rawat'] = 'Klik kolom No. Rawat untuk mengisi nomor kunjungan.';
+      } elseif ($visit) {
+        $errors['no_rawat'] = 'No. Rawat sudah digunakan. Klik kolom No. Rawat untuk mengambil nomor baru.';
+      }
+      if ($input['no_reg'] === '' || strlen($input['no_reg']) > 8) {
+        $errors['no_reg'] = 'Klik kolom No. Reg untuk mengisi nomor pendaftaran.';
+      }
+      if (!$this->examDate($input['tgl_registrasi'])) {
+        $errors['tgl_registrasi'] = 'Isi tanggal registrasi yang valid (YYYY-MM-DD).';
+      }
+      if (!$this->examTime($input['jam_reg'])) {
+        $errors['jam_reg'] = 'Isi jam registrasi yang valid (JJ:MM atau JJ:MM:DD).';
+      }
+      $clinic = $this->db('poliklinik')->where('kd_poli', $this->settings('settings', 'laboratorium'))->oneArray();
+      if (!$clinic) {
+        $errors['kd_poli'] = 'Minta admin memilih poliklinik Laboratorium di Pengaturan Umum.';
+      }
+      if ($errors) {
+        $this->saveResponse(422, 'Periksa pendaftaran laboratorium.', $errors);
+      }
+      $previous = $this->db('reg_periksa')->where('no_rkm_medis', $input['no_rkm_medis'])->limit(1)->oneArray();
+      if ($this->settings('settings', 'cekstatusbayar') !== 'false' &&
+        $this->db('reg_periksa')->where('no_rkm_medis', $input['no_rkm_medis'])->where('status_bayar', 'Belum Bayar')->limit(1)->oneArray()) {
+        $this->saveResponse(409, 'Pasien masih memiliki tagihan. Minta kasir menyelesaikannya sebelum mendaftarkan kunjungan baru.');
+      }
+
+      $age = new \DateInterval('P0D');
+      if ($this->examDate($patient['tgl_lahir'] ?? '') && $patient['tgl_lahir'] < date('Y-m-d')) {
+        $age = (new \DateTimeImmutable('today'))->diff(new \DateTimeImmutable($patient['tgl_lahir']));
+      }
+      $input['stts_daftar'] = $previous ? 'Lama' : 'Baru';
+      $this->db('reg_periksa')->save($input + [
+        'status_lanjut' => 'Ralan', 'stts' => 'Belum', 'status_bayar' => 'Belum Bayar',
+        'p_jawab' => '-', 'almt_pj' => '-', 'hubunganpj' => '-', 'biaya_reg' => $clinic['registrasi'],
+        'umurdaftar' => $age->y ?: ($age->m ?: $age->d),
+        'sttsumur' => $age->y ? 'Th' : ($age->m ? 'Bl' : 'Hr'),
+        'status_poli' => 'Lama', 'kd_poli' => $clinic['kd_poli'],
       ]);
+      $this->saveResponse(200, 'Pendaftaran laboratorium berhasil disimpan.');
+    } catch (\Exception $e) {
+      if ((int) $e->getCode() === 23000 && !$editing &&
+        $this->db('reg_periksa')->where('no_rawat', $input['no_rawat'])->oneArray()) {
+        $this->saveResponse(409, 'No. Rawat sudah digunakan. Klik kolom No. Rawat untuk mengambil nomor baru.');
+      }
+      error_log('Gagal menyimpan pendaftaran laboratorium (kode ' . $e->getCode() . ')');
+      $this->saveResponse(500, 'Pendaftaran laboratorium belum tersimpan. Periksa daftar kunjungan sebelum mencoba kembali.');
     }
-    exit();
   }
 
   public function anyPasien()
@@ -1158,6 +1150,26 @@ class Admin extends AdminModule
 
   public function getCetakHasil()
   {
+    $visit = $_GET['no_rawat'] ?? '';
+    $status = $_GET['status'] ?? '';
+    $date = $_GET['tgl_periksa'] ?? '';
+    $time = $_GET['jam'] ?? '';
+    if (!is_string($visit) || $visit === '' || !in_array($status, ['Ralan', 'Ranap'], true)
+      || !is_string($date) || !is_string($time)) {
+      http_response_code(400);
+      exit('Pilih kunjungan dan pemeriksaan laboratorium dari daftar.');
+    }
+    if ($date === '' && $time === '') {
+      $last = $this->labResults()->first('SELECT tgl_periksa, jam FROM periksa_lab WHERE no_rawat = ? AND status = ?
+        ORDER BY tgl_periksa DESC, jam DESC LIMIT 1', [$visit, $status]);
+      $date = $last['tgl_periksa'] ?? '';
+      $time = $last['jam'] ?? '';
+    }
+    if (!$this->examDate($date) || !$this->examTime($time)) {
+      http_response_code(404);
+      exit('Tanggal atau jam pemeriksaan tidak ditemukan.');
+    }
+
     /* ===============================
      * SETTINGS
      * =============================== */
@@ -1175,14 +1187,14 @@ class Admin extends AdminModule
       ->oneArray();
 
     $qr = QRCode::getMinimumQRCode(
-      $pj_lab['nm_dokter'],
+      ($pj_lab['nm_dokter'] ?? ''),
       QR_ERROR_CORRECT_LEVEL_L
     );
     $im = $qr->createImage(4, 4);
-    imagepng($im, BASE_DIR . '/' . ADMIN . '/tmp/qrcode.png');
+    ob_start();
+    imagepng($im);
+    $qrCode = 'data:image/png;base64,' . base64_encode(ob_get_clean());
     imagedestroy($im);
-
-    $qrCode = url() . "/" . ADMIN . "/tmp/qrcode.png";
 
     /* ===============================
      * DATA PASIEN
@@ -1190,18 +1202,18 @@ class Admin extends AdminModule
     $pasien = $this->db('reg_periksa')
       ->join('pasien', 'pasien.no_rkm_medis=reg_periksa.no_rkm_medis')
       ->join('poliklinik', 'poliklinik.kd_poli=reg_periksa.kd_poli')
-      ->where('no_rawat', $_GET['no_rawat'])
+      ->where('no_rawat', $visit)
       ->oneArray();
 
     $reg_periksa = $this->db('reg_periksa')
-      ->where('no_rawat', $_GET['no_rawat'])
+      ->where('no_rawat', $visit)
       ->oneArray();
 
     $dokter_perujuk = $this->db('periksa_lab')
       ->join('pegawai', 'pegawai.nik=periksa_lab.dokter_perujuk')
-      ->where('no_rawat', $_GET['no_rawat'])
-      ->where('tgl_periksa', $_GET['tgl_periksa'])
-      ->where('jam', $_GET['jam'])
+      ->where('no_rawat', $visit)
+      ->where('tgl_periksa', $date)
+      ->where('jam', $time)
       ->oneArray();
 
     /* ===============================
@@ -1212,59 +1224,41 @@ class Admin extends AdminModule
         'jns_perawatan_lab',
         'jns_perawatan_lab.kd_jenis_prw=periksa_lab.kd_jenis_prw'
       )
-      ->where('no_rawat', $_GET['no_rawat'])
-      ->where('tgl_periksa', $_GET['tgl_periksa'])
-      ->where('jam', $_GET['jam'])
-      ->where('periksa_lab.status', $_GET['status'])
+      ->where('no_rawat', $visit)
+      ->where('tgl_periksa', $date)
+      ->where('jam', $time)
+      ->where('periksa_lab.status', $status)
       ->toArray();
 
+    $lab = $this->labResults();
     $periksa_lab = [];
-    $jumlah_total_lab = 0;
-    $no = 1;
-
     foreach ($rows as $row) {
-      $jumlah_total_lab += $row['biaya'];
-      $row['nomor'] = $no++;
-
-      $row['detail_periksa_lab'] = $this->db('detail_periksa_lab')
-        ->join(
-          'template_laboratorium',
-          'template_laboratorium.id_template=detail_periksa_lab.id_template'
-        )
-        ->where('detail_periksa_lab.no_rawat', $_GET['no_rawat'])
-        ->where('detail_periksa_lab.tgl_periksa', $_GET['tgl_periksa'])
-        ->where('detail_periksa_lab.jam', $_GET['jam'])
-        ->where(
-          'detail_periksa_lab.kd_jenis_prw',
-          $row['kd_jenis_prw']
-        )
-        ->toArray();
-
-      $periksa_lab[] = $row;
+      $summary = $lab->final($row) ?? $lab->summary($row, $pasien ?: [], $this->labResultRows($row));
+      $periksa_lab[$row['kd_jenis_prw']] = $summary;
     }
+    uksort($periksa_lab, static function ($left, $right) use ($periksa_lab) {
+      return [$periksa_lab[$left]['report_order'] ?? PHP_INT_MAX, (string) $left]
+        <=> [$periksa_lab[$right]['report_order'] ?? PHP_INT_MAX, (string) $right];
+    });
+    $periksa_lab = array_values($periksa_lab);
 
     /* ===============================
      * FILENAME PDF
      * =============================== */
-    $filename =
-      convertNorawat($dokter_perujuk['no_rawat']) . '_' .
-      $dokter_perujuk['kd_jenis_prw'] . '_' .
-      $dokter_perujuk['tgl_periksa'];
-
-    if (file_exists(UPLOADS . '/laboratorium/' . $filename . '.pdf')) {
-      unlink(UPLOADS . '/laboratorium/' . $filename . '.pdf');
+    if (!$periksa_lab || !$pasien) {
+      http_response_code(404);
+      exit('Pemeriksaan laboratorium tidak ditemukan.');
     }
+    $filename = preg_replace('/[^A-Za-z0-9_-]/', '', $visit) . '_' .
+      str_replace(['-', ':'], '', $date . '_' . $time) . '_' .
+      substr(hash('sha256', $visit . '|' . $date . '|' . $time), 0, 12);
 
     /* ===============================
      * INJECT DATA KE TEMPLATE
      * =============================== */
     $this->tpl->set(
       'periksa_lab',
-      $periksa_lab
-    );
-    $this->tpl->set(
-      'jumlah_total_lab',
-      $jumlah_total_lab
+      $this->tpl->noParse_array(htmlspecialchars_array($periksa_lab))
     );
     $this->tpl->set(
       'qrCode',
@@ -1272,15 +1266,15 @@ class Admin extends AdminModule
     );
     $this->tpl->set(
       'pj_lab',
-      $pj_lab['nm_dokter']
+      $this->tpl->noParse(htmlspecialchars((string) ($pj_lab['nm_dokter'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'))
     );
     $this->tpl->set(
       'dokter_perujuk',
-      $dokter_perujuk['nama']
+      $this->tpl->noParse(htmlspecialchars((string) ($dokter_perujuk['nama'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'))
     );
     $this->tpl->set(
       'pasien',
-      $pasien
+      $this->tpl->noParse_array(htmlspecialchars_array($pasien))
     );
     $this->tpl->set(
       'reg_periksa',
@@ -1292,22 +1286,21 @@ class Admin extends AdminModule
     );
     $this->tpl->set(
       'no_rawat',
-      $_GET['no_rawat']
+      $visit
     );
     $this->tpl->set(
       'wagateway',
       $this->settings->get('wagateway')
     );
 
-    /* ===============================
-     * RENDER HTML SEKALI
-     * =============================== */
-    $html = $this->draw('cetakhasil.html');
+    echo $this->draw('cetakhasil.html', [
+      'institution_header' => $this->core->setPrintHeader('laboratorium_hasil'),
+    ]);
 
-    /* ===============================
-     * OUTPUT HTML (PREVIEW)
-     * =============================== */
-    echo $html;
+    $logoData = \Systems\Lib\PrintLayout::logoBase64((string) ($settings['logo'] ?? ''));
+    $html = $this->draw('cetakhasil.html', [
+      'institution_header' => $this->core->setPrintHeader(logoSource: $logoData !== '' ? 'data:image/png;base64,' . $logoData : ''),
+    ], electronic: true);
 
     /* ===============================
      * GENERATE PDF
@@ -1315,7 +1308,8 @@ class Admin extends AdminModule
     $mpdf = new \Mpdf\Mpdf([
       'mode' => 'utf-8',
       'format' => 'A4',
-      'orientation' => 'P'
+      'orientation' => 'P',
+      'curlExecutionTimeout' => 5
     ]);
 
     $mpdf->WriteHTML(
@@ -1323,13 +1317,29 @@ class Admin extends AdminModule
       \Mpdf\HTMLParserMode::HEADER_CSS
     );
 
-    $mpdf->WriteHTML($html, \Mpdf\HTMLParserMode::HTML_BODY);
+    // The PDF uses its own stylesheet. Browser assets in the preview head
+    // should not be fetched again while PHP-FPM is generating the PDF.
+    $pdfHtml = preg_replace('~<head\b[^>]*>.*?</head>~is', '', $html);
+    $mpdf->WriteHTML($pdfHtml, \Mpdf\HTMLParserMode::HTML_BODY);
 
-    // Simpan PDF ke server
-    $mpdf->Output(
-      UPLOADS . '/laboratorium/' . $filename . '.pdf',
-      'F'
-    );
+    $directory = UPLOADS . '/laboratorium';
+    if (!is_dir($directory) && !mkdir($directory, 0755, true) && !is_dir($directory)) {
+      throw new \RuntimeException('Direktori laporan laboratorium belum tersedia.');
+    }
+    $tempFile = tempnam($directory, '.lab-');
+    if ($tempFile === false) {
+      throw new \RuntimeException('File sementara laboratorium belum tersedia.');
+    }
+    try {
+      $mpdf->Output($tempFile, 'F');
+      if (!chmod($tempFile, 0666 & ~umask()) || !rename($tempFile, $directory . '/' . $filename . '.pdf')) {
+        throw new \RuntimeException('PDF laboratorium belum tersimpan.');
+      }
+    } finally {
+      if (is_file($tempFile)) {
+        unlink($tempFile);
+      }
+    }
 
     exit;
   }
@@ -1405,124 +1415,316 @@ class Admin extends AdminModule
 
   public function postSaveDetail($type = "ralan")
   {
-    if ($_POST['kat'] == 'laboratorium') {
-      $jns_perawatan = $this->db('jns_perawatan_lab')->where('kd_jenis_prw', $_POST['kd_jenis_prw'])->oneArray();
-      
-      $jml = 1;
-      if (isset($_POST['jml_tindakan'])) {
-        $jml = is_array($_POST['jml_tindakan']) ? $_POST['jml_tindakan'][0] : $_POST['jml_tindakan'];
-      }
-      $jml = (int) $jml;
+    $input = [];
+    foreach (['no_rawat', 'kd_jenis_prw', 'kode_provider', 'tgl_perawatan', 'jam_rawat', 'status', 'kat'] as $key) {
+      $input[$key] = is_string($_POST[$key] ?? null) ? trim($_POST[$key]) : '';
+    }
+    $quantity = $_POST['jml_tindakan'] ?? 1;
+    $quantity = filter_var(is_array($quantity) ? ($quantity[0] ?? null) : $quantity, FILTER_VALIDATE_INT);
 
-      $periksa_lab = false;
-      for ($i = 0; $i < $jml; $i++) {
-        $periksa_lab = $this->db('periksa_lab')
+    $username = $this->core->getUserInfo('username', null, true);
+    if (!$this->core->checkPermission($username, 'can_create', 'laboratorium')) {
+      $this->saveResponse(403, 'Anda tidak memiliki izin untuk menambah pemeriksaan laboratorium.');
+    }
+
+    $pdo = $this->db()->pdo();
+    try {
+      $errors = [];
+      $visit = $this->db('reg_periksa')->where('no_rawat', $input['no_rawat'])->oneArray();
+      if (!$visit) {
+        $errors['no_rawat'] = 'Buka kunjungan pasien dari daftar sebelum menambahkan pemeriksaan.';
+      }
+      $jns_perawatan = $this->db('jns_perawatan_lab')->where('kd_jenis_prw', $input['kd_jenis_prw'])->oneArray();
+      if (!$jns_perawatan || $input['kat'] !== 'laboratorium') {
+        $errors['kd_jenis_prw'] = 'Cari tindakan dan pilih salah satu pemeriksaan laboratorium dari hasil pencarian.';
+      }
+      if (!$this->db('dokter')->where('kd_dokter', $input['kode_provider'])->oneArray()) {
+        $errors['kode_provider'] = 'Cari nama dokter perujuk, lalu pilih dokter dari hasil pencarian.';
+      }
+      if (!$this->examDate($input['tgl_perawatan'])) {
+        $errors['tgl_perawatan'] = 'Isi tanggal pemeriksaan yang valid (YYYY-MM-DD).';
+      }
+      if (!$this->examTime($input['jam_rawat'])) {
+        $errors['jam_rawat'] = 'Isi jam pemeriksaan yang valid (JJ:MM atau JJ:MM:DD).';
+      }
+      if ($quantity === false || $quantity < 1) {
+        $errors['jml_tindakan'] = 'Isi jumlah tindakan dengan bilangan bulat minimal 1.';
+      }
+      if (!in_array($input['status'], ['Ralan', 'Ranap'], true)) {
+        $errors['status'] = 'Pilih status Ralan atau Ranap sesuai kunjungan pasien.';
+      }
+      if (!$this->db('petugas')->where('nip', $username)->oneArray()) {
+        $errors['petugas'] = 'Akun yang sedang dipakai belum terdaftar sebagai Petugas. Gunakan akun petugas laboratorium atau minta admin memastikan NIP pada data Pegawai dan Master → Petugas sama dengan username akun ini.';
+      }
+      $doctor = $this->settings->get('settings.pj_laboratorium');
+      if (!$doctor || !$this->db('dokter')->where('kd_dokter', $doctor)->oneArray()) {
+        $errors['pj_laboratorium'] = 'Minta admin memilih Penanggung Jawab Laboratorium di Pengaturan Umum.';
+      }
+      if ($errors) {
+        $this->saveResponse(422, 'Pemeriksaan belum disimpan. Periksa hal berikut.', $errors);
+      }
+
+      try {
+        $performer = $this->labResults()->performer($jns_perawatan, $_POST['performer'] ?? 'default');
+      } catch (\InvalidArgumentException $e) {
+        $this->saveResponse(422, 'Pemeriksaan belum disimpan.', ['performer' => $e->getMessage()]);
+      }
+
+      $clock = new \DateTimeImmutable($input['tgl_perawatan'] . ' ' . $input['jam_rawat']);
+      $seconds = (int) $clock->format('H') * 3600 + (int) $clock->format('i') * 60 + (int) $clock->format('s');
+      if ($quantity > intdiv(86399 - $seconds, 10) + 1) {
+        $this->saveResponse(422, 'Periksa jumlah tindakan.', ['jml_tindakan' => 'Kurangi jumlah tindakan atau pilih jam lebih awal agar waktu pemeriksaan tetap pada tanggal yang dipilih.']);
+      }
+      $templates = $this->db('template_laboratorium')->where('kd_jenis_prw', $input['kd_jenis_prw'])->toArray();
+      $pdo->beginTransaction();
+      for ($i = 0; $i < $quantity; $i++) {
+        $examTime = $clock->modify('+' . ($i * 10) . ' seconds')->format('H:i:s');
+        $this->db('periksa_lab')
           ->save([
-            'no_rawat' => $_POST['no_rawat'],
-            'nip' => $this->core->getUserInfo('username', null, true),
-            'kd_jenis_prw' => $_POST['kd_jenis_prw'],
-            'tgl_periksa' => $_POST['tgl_perawatan'],
-            'jam' => date('H:i:s', strtotime($_POST['jam_rawat'] . ' +' . $i . '0 seconds')),
-            'dokter_perujuk' => $_POST['kode_provider'],
-            'bagian_rs' => $jns_perawatan['bagian_rs'],
+            'no_rawat' => $input['no_rawat'],
+            'nip' => $username,
+            'kd_jenis_prw' => $input['kd_jenis_prw'],
+            'tgl_periksa' => $input['tgl_perawatan'],
+            'jam' => $examTime,
+            'dokter_perujuk' => $input['kode_provider'],
+            'bagian_rs' => $jns_perawatan['bagian_rs'] ?? 0,
             'bhp' => $jns_perawatan['bhp'],
             'tarif_perujuk' => $jns_perawatan['tarif_perujuk'],
             'tarif_tindakan_dokter' => $jns_perawatan['tarif_tindakan_dokter'],
-            'tarif_tindakan_petugas' => $jns_perawatan['tarif_tindakan_petugas'],
+            'tarif_tindakan_petugas' => $jns_perawatan['tarif_tindakan_petugas'] ?? 0,
             'kso' => $jns_perawatan['kso'],
             'menejemen' => $jns_perawatan['menejemen'],
-            'biaya' => $jns_perawatan['total_byr'],
-            'kd_dokter' => $this->settings->get('settings.pj_laboratorium'),
-            'status' => $_POST['status']
+            'biaya' => $jns_perawatan['total_byr'] ?? 0,
+            'kd_dokter' => $doctor,
+            'status' => $input['status'],
+            'kategori' => $jns_perawatan['kategori']
+          ] + $performer);
+        foreach ($templates as $row) {
+          $this->db('detail_periksa_lab')->save([
+            'no_rawat' => $input['no_rawat'],
+            'kd_jenis_prw' => $input['kd_jenis_prw'],
+            'tgl_periksa' => $input['tgl_perawatan'],
+            'jam' => $examTime,
+            'id_template' => $row['id_template'],
+            'nilai' => '',
+            'nilai_rujukan' => $row['nilai_rujukan_ld'],
+            'keterangan' => '',
+            'bagian_rs' => $row['bagian_rs'],
+            'bhp' => $row['bhp'],
+            'bagian_perujuk' => $row['bagian_perujuk'],
+            'bagian_dokter' => $row['bagian_dokter'],
+            'bagian_laborat' => $row['bagian_laborat'],
+            'kso' => $row['kso'],
+            'menejemen' => $row['menejemen'],
+            'biaya_item' => $row['biaya_item']
           ]);
-      }
-      if ($periksa_lab) {
-        $template_laboratorium = $this->db('template_laboratorium')->where('kd_jenis_prw', $_POST['kd_jenis_prw'])->toArray();
-        foreach ($template_laboratorium as $row) {
-          for ($i = 0; $i < $jml; $i++) {
-            $this->db('detail_periksa_lab')
-              ->save([
-                'no_rawat' => $_POST['no_rawat'],
-                'kd_jenis_prw' => $_POST['kd_jenis_prw'],
-                'tgl_periksa' => $_POST['tgl_perawatan'],
-                'jam' => date('H:i:s', strtotime($_POST['jam_rawat'] . ' +' . $i . '0 seconds')),
-                'id_template' => $row['id_template'],
-                'nilai' => '',
-                'nilai_rujukan' => $row['nilai_rujukan_ld'],
-                'keterangan' => '',
-                'bagian_rs' => $row['bagian_rs'],
-                'bhp' => $row['bhp'],
-                'bagian_perujuk' => $row['bagian_perujuk'],
-                'bagian_dokter' => $row['bagian_dokter'],
-                'bagian_laborat' => $row['bagian_laborat'],
-                'kso' => $row['kso'],
-                'menejemen' => $row['menejemen'],
-                'biaya_item' => $row['biaya_item']
-              ]);
-          }
         }
       }
+      $pdo->commit();
+      $this->saveResponse(200, 'Pemeriksaan laboratorium berhasil disimpan.');
+    } catch (\Exception $e) {
+      if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+      }
+      if (isset($examTime) && (int) $e->getCode() === 23000 &&
+        $this->db('periksa_lab')->where('no_rawat', $input['no_rawat'])
+          ->where('kd_jenis_prw', $input['kd_jenis_prw'])->where('tgl_periksa', $input['tgl_perawatan'])
+          ->where('jam', $examTime)->oneArray()) {
+        $this->saveResponse(409, 'Pemeriksaan yang sama sudah tercatat pada tanggal dan jam itu. Periksa daftar atau masukkan jam pemeriksaan yang berbeda.');
+      }
+      error_log('Gagal menyimpan pemeriksaan laboratorium (kode ' . $e->getCode() . ')');
+      $this->saveResponse(500, 'Pemeriksaan laboratorium belum tersimpan. Periksa daftar pemeriksaan sebelum mencoba kembali.');
     }
-    exit();
+  }
+
+  private function labResults(): \Systems\Lib\LabResults
+  {
+    return new \Systems\Lib\LabResults($this->db()->pdo());
+  }
+
+  private function labResultRows(array $exam): array
+  {
+    return $this->labResults()->rows('SELECT d.*, t.Pemeriksaan, t.satuan, t.urut,
+        t.nilai_rujukan_la, t.nilai_rujukan_ld, t.nilai_rujukan_pa, t.nilai_rujukan_pd
+      FROM detail_periksa_lab d JOIN template_laboratorium t ON t.id_template = d.id_template
+      WHERE d.no_rawat = ? AND d.kd_jenis_prw = ? AND d.tgl_periksa = ? AND d.jam = ?
+      ORDER BY t.urut, t.id_template', \Systems\Lib\LabResults::key($exam));
+  }
+
+  private function saveLabResult(array $input, string $field): array
+  {
+    $pdo = $this->db()->pdo();
+    $lab = $this->labResults();
+    try {
+      $values = [];
+      foreach (['no_rawat', 'tgl_periksa', 'jam', 'id_template', 'value'] as $key) {
+        if (!isset($input[$key]) || !is_scalar($input[$key])) {
+          throw new \InvalidArgumentException('Data hasil tidak lengkap. Buka kembali rincian pemeriksaan.');
+        }
+        $values[$key] = (string) $input[$key];
+      }
+      $parameter = $lab->first('SELECT kd_jenis_prw FROM template_laboratorium WHERE id_template = ?', [$values['id_template']]);
+      if (!$parameter) {
+        throw new \InvalidArgumentException('Parameter tidak ditemukan. Buka kembali rincian pemeriksaan.');
+      }
+      $exam = $values + ['kd_jenis_prw' => $parameter['kd_jenis_prw']];
+      $pdo->beginTransaction();
+      if (!$lab->lockExam($exam)) {
+        throw new \InvalidArgumentException('Pemeriksaan tidak ditemukan. Buka kembali daftar laboratorium.');
+      }
+      if ($lab->final($exam)) {
+        throw new \InvalidArgumentException('Hasil sudah difinalkan.');
+      }
+      $key = \Systems\Lib\LabResults::key($exam);
+      $key[] = $values['id_template'];
+      $where = 'no_rawat = ? AND kd_jenis_prw = ? AND tgl_periksa = ? AND jam = ? AND id_template = ?';
+      if (!$lab->first("SELECT id_template FROM detail_periksa_lab WHERE $where", $key)) {
+        throw new \InvalidArgumentException('Parameter tidak ada pada pemeriksaan ini. Buka kembali rincian.');
+      }
+      $value = \Systems\Lib\LabResults::value($lab->parameter($values['id_template']), $values['value'], $field);
+      $lab->write("UPDATE detail_periksa_lab SET $field = ? WHERE $where", [$value, ...$key]);
+      if ($field === 'nilai' && $value !== '') {
+        $lab->write('UPDATE permintaan_lab SET tgl_hasil = ?, jam_hasil = ? WHERE no_rawat = ? AND tgl_permintaan = ? AND jam_permintaan = ?',
+          [date('Y-m-d'), date('H:i:s'), $exam['no_rawat'], $exam['tgl_periksa'], $exam['jam']]);
+      }
+      $pdo->commit();
+      return ['status' => 'success', 'message' => 'Hasil disimpan.', 'value' => $value];
+    } catch (\Exception $e) {
+      if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+      }
+      if ($e instanceof \InvalidArgumentException) {
+        return ['status' => 'error', 'message' => $e->getMessage()];
+      }
+      error_log('Gagal menyimpan hasil lab (kode ' . $e->getCode() . ')');
+      return ['status' => 'error', 'message' => 'Hasil belum tersimpan. Periksa koneksi dan buka kembali rincian bila perlu.'];
+    }
+  }
+
+  private function postLabResult(string $field): void
+  {
+    header('Content-Type: application/json; charset=utf-8');
+    if (!$this->core->checkPermission($this->core->getUserInfo('username'), 'can_update', 'laboratorium')) {
+      http_response_code(403);
+      echo json_encode(['status' => 'error', 'message' => 'Anda tidak memiliki izin mengubah hasil laboratorium.']);
+      exit;
+    }
+    $response = $this->saveLabResult($_POST, $field);
+    if ($response['status'] !== 'success') {
+      http_response_code(422);
+    }
+    echo json_encode($response);
+    exit;
   }
 
   public function anySaveNilai()
   {
-    $hasil = $this->db('detail_periksa_lab')
-      ->where('no_rawat', $_REQUEST['no_rawat'])
-      ->where('tgl_periksa', $_REQUEST['tgl_periksa'])
-      ->where('jam', $_REQUEST['jam'])
-      ->where('id_template', $_REQUEST['id_template'])
-      ->save([
-        'nilai' => $_REQUEST['value']
-      ]);
-    if ($hasil) {
-      $this->db('permintaan_lab')
-        ->where('no_rawat', $_REQUEST['no_rawat'])
-        ->where('tgl_permintaan', $_REQUEST['tgl_periksa'])
-        ->where('jam_permintaan', $_REQUEST['jam'])
-        ->save(
-          [
-            'tgl_hasil' => date('Y-m-d'),
-            'jam_hasil' => date('H:i:s')
-          ]
-        );
-    }
-
-    exit();
+    $this->postLabResult('nilai');
   }
 
   public function anySaveKeterangan()
   {
-    $this->db('detail_periksa_lab')
-      ->where('no_rawat', $_REQUEST['no_rawat'])
-      ->where('tgl_periksa', $_REQUEST['tgl_periksa'])
-      ->where('jam', $_REQUEST['jam'])
-      ->where('id_template', $_REQUEST['id_template'])
-      ->save([
-        'keterangan' => $_REQUEST['value']
-      ]);
-    exit();
+    $this->postLabResult('keterangan');
+  }
+
+  public function postFinalisasiHasil()
+  {
+    $username = $this->core->getUserInfo('username');
+    if (!$this->core->checkPermission($username, 'can_update', 'laboratorium')) {
+      $this->saveResponse(403, 'Anda tidak memiliki izin untuk memfinalkan hasil laboratorium.');
+    }
+    $exam = [];
+    foreach (\Systems\Lib\LabResults::KEY as $key) {
+      if (!is_string($_POST[$key] ?? null) || $_POST[$key] === '') {
+        $this->saveResponse(422, 'Pemeriksaan tidak lengkap. Buka kembali daftar laboratorium.');
+      }
+      $exam[$key] = $_POST[$key];
+    }
+
+    $pdo = $this->db()->pdo();
+    $lab = $this->labResults();
+    try {
+      $pdo->beginTransaction();
+      if (!$lab->lockExam($exam)) {
+        throw new \InvalidArgumentException('Pemeriksaan tidak ditemukan.');
+      }
+      if ($lab->final($exam)) {
+        $pdo->commit();
+        $this->saveResponse(200, 'Hasil sudah difinalkan.');
+      }
+      $exam += $lab->first('SELECT nm_perawatan, urutan_laporan FROM jns_perawatan_lab WHERE kd_jenis_prw = ?', [$exam['kd_jenis_prw']]) ?? ['nm_perawatan' => ''];
+      $patient = $lab->first('SELECT p.tgl_lahir, p.jk FROM pasien p JOIN reg_periksa r ON r.no_rkm_medis = p.no_rkm_medis WHERE r.no_rawat = ?', [$exam['no_rawat']]);
+      $details = $this->labResultRows($exam);
+      if (!$patient || !$details) {
+        throw new \InvalidArgumentException('Data pasien atau parameter belum tersedia untuk pemeriksaan ini.');
+      }
+      $summary = $lab->summary($exam, $patient, $details);
+      foreach ($summary['parameters'] as $result) {
+        if (trim($result['nilai']) === '') {
+          throw new \InvalidArgumentException('Isi hasil parameter ' . $result['Pemeriksaan'] . ' sebelum finalisasi.');
+        }
+        try {
+          \Systems\Lib\LabResults::value(['type' => $result['type'], 'options' => $result['options']], $result['nilai'], 'nilai');
+        } catch (\InvalidArgumentException $e) {
+          throw new \InvalidArgumentException($result['Pemeriksaan'] . ': ' . $e->getMessage());
+        }
+      }
+      $lab->write('INSERT INTO mlite_lab_final (no_rawat, kd_jenis_prw, tgl_periksa, jam, laporan, waktu, pengguna)
+        VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [...\Systems\Lib\LabResults::key($exam), \Systems\Lib\LabResults::json($summary), date('Y-m-d H:i:s'), $username]);
+      $pdo->commit();
+      $this->saveResponse(200, 'Hasil berhasil difinalkan.');
+    } catch (\Exception $e) {
+      if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+      }
+      if ($e instanceof \InvalidArgumentException) {
+        $this->saveResponse(422, $e->getMessage());
+      }
+      error_log('Gagal finalisasi lab (kode ' . $e->getCode() . ')');
+      $this->saveResponse(500, 'Hasil belum difinalkan. Buka kembali rincian sebelum mencoba lagi.');
+    }
+  }
+
+  private function deleteLabExam(array $input): array
+  {
+    $exam = ['no_rawat' => $input['no_rawat'] ?? '', 'kd_jenis_prw' => $input['kd_jenis_prw'] ?? '',
+      'tgl_periksa' => $input['tgl_perawatan'] ?? '', 'jam' => $input['jam_rawat'] ?? ''];
+    $pdo = $this->db()->pdo();
+    $lab = $this->labResults();
+    try {
+      $pdo->beginTransaction();
+      if (!$lab->lockExam($exam)) {
+        throw new \InvalidArgumentException('Pemeriksaan tidak ditemukan.');
+      }
+      if ($lab->final($exam)) {
+        throw new \InvalidArgumentException('Pemeriksaan yang sudah difinalkan tidak dapat dihapus.');
+      }
+      $key = \Systems\Lib\LabResults::key($exam);
+      $where = 'no_rawat = ? AND kd_jenis_prw = ? AND tgl_periksa = ? AND jam = ?';
+      $lab->write("DELETE FROM detail_periksa_lab WHERE $where", $key);
+      $lab->write("DELETE FROM periksa_lab WHERE $where", $key);
+      $pdo->commit();
+      return ['status' => 'success', 'message' => 'Pemeriksaan berhasil dihapus.'];
+    } catch (\Exception $e) {
+      if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+      }
+      if ($e instanceof \InvalidArgumentException) {
+        return ['status' => 'error', 'message' => $e->getMessage()];
+      }
+      error_log('Gagal menghapus pemeriksaan lab (kode ' . $e->getCode() . ')');
+      return ['status' => 'error', 'message' => 'Pemeriksaan belum terhapus. Periksa daftar sebelum mencoba lagi.'];
+    }
   }
 
   public function postHapusLaboratorium()
   {
-    $periksa_lab = $this->db('periksa_lab')
-      ->where('no_rawat', $_POST['no_rawat'])
-      ->where('kd_jenis_prw', $_POST['kd_jenis_prw'])
-      ->where('tgl_periksa', $_POST['tgl_perawatan'])
-      ->where('jam', $_POST['jam_rawat'])
-      ->where('status', 'Ralan')
-      ->delete();
-    if ($periksa_lab) {
-      $this->db('detail_periksa_lab')
-        ->where('no_rawat', $_POST['no_rawat'])
-        ->where('kd_jenis_prw', $_POST['kd_jenis_prw'])
-        ->where('tgl_periksa', $_POST['tgl_perawatan'])
-        ->where('jam', $_POST['jam_rawat'])
-        ->delete();
+    if (!$this->core->checkPermission($this->core->getUserInfo('username'), 'can_delete', 'laboratorium')) {
+      $this->saveResponse(403, 'Anda tidak memiliki izin untuk menghapus pemeriksaan laboratorium.');
     }
-    exit();
+    $result = $this->deleteLabExam($_POST);
+    $this->saveResponse($result['status'] === 'success' ? 200 : 409, $result['message']);
   }
 
   public function postBayarParsial()
@@ -1732,6 +1934,8 @@ class Admin extends AdminModule
       ->where('no_rawat', $_POST['no_rawat'])
       ->where('permintaan_lab.status', strtolower($_POST['status']))
       ->toArray();
+    $lab = $this->labResults();
+    $partners = array_filter($lab->partners(), static fn($partner) => (int) $partner['aktif'] === 1);
     $laboratorium = [];
     foreach ($rows as $row) {
       $rows2 = $this->db('permintaan_pemeriksaan_lab')
@@ -1740,7 +1944,12 @@ class Admin extends AdminModule
         ->toArray();
       $row['permintaan_pemeriksaan_lab'] = [];
       foreach ($rows2 as $row2) {
-        $row2['noorder'] = $row2['noorder'];
+        $actual = $lab->first('SELECT mode_pelaksana, nama_lab_mitra FROM periksa_lab
+          WHERE no_rawat = ? AND kd_jenis_prw = ? AND tgl_periksa = ? AND jam = ?',
+          [$row['no_rawat'], $row2['kd_jenis_prw'], $row['tgl_permintaan'], $row['jam_permintaan']]);
+        $row2['actual_performer'] = $actual ? ($actual['mode_pelaksana'] === 'external' ? $actual['nama_lab_mitra'] : 'Dikerjakan Sendiri') : '';
+        $row2['default_external'] = $row2['mode_pelaksana'] === 'external';
+        $row2['default_partner'] = $row2['kode_lab_mitra'] ?? '';
         $row2['kd_jenis_prw'] = $row2['kd_jenis_prw'];
         $row2['stts_bayar'] = $row2['stts_bayar'];
         $row2['nm_perawatan'] = $row2['nm_perawatan'];
@@ -1760,6 +1969,7 @@ class Admin extends AdminModule
     }
 
     $rows_periksa_lab = $this->db('periksa_lab')
+      ->select(['*', 'actual_mode' => 'periksa_lab.mode_pelaksana', 'actual_partner_name' => 'periksa_lab.nama_lab_mitra'])
       ->join('jns_perawatan_lab', 'jns_perawatan_lab.kd_jenis_prw=periksa_lab.kd_jenis_prw')
       ->join('dokter', 'dokter.kd_dokter=periksa_lab.dokter_perujuk')
       ->where('periksa_lab.status', $_POST['status'])
@@ -1768,6 +1978,8 @@ class Admin extends AdminModule
 
     $billingParsialEnabled = $this->isBillingParsialEnabled();
     $periksa_lab = [];
+    $pasien = $this->db('pasien')->where('no_rkm_medis', $this->core->getRegPeriksaInfo('no_rkm_medis', $_POST['no_rawat']))->oneArray();
+    $reg_periksa = $this->db('reg_periksa')->where('no_rawat', $_POST['no_rawat'])->oneArray();
     $no_lab = 1;
     $parsialPaidMap = $billingParsialEnabled ? $this->getParsialPaidMap($_POST['no_rawat'], 'LAB', 'laboratorium') : [];
     foreach ($rows_periksa_lab as $row) {
@@ -1778,24 +1990,21 @@ class Admin extends AdminModule
       if ($row['parsial_remaining'] < 0) {
         $row['parsial_remaining'] = 0;
       }
-      $row['detail_periksa_lab'] = $this->db('detail_periksa_lab')
-        ->join('template_laboratorium', 'template_laboratorium.id_template=detail_periksa_lab.id_template')
-        ->where('detail_periksa_lab.no_rawat', $_POST['no_rawat'])
-        ->where('detail_periksa_lab.tgl_periksa', $row['tgl_periksa'])
-        ->where('detail_periksa_lab.jam', $row['jam'])
-        ->where('detail_periksa_lab.kd_jenis_prw', $row['kd_jenis_prw'])
-        ->toArray();
+      $final = $lab->final($row);
+      $summary = $final ?? $lab->summary($row, $pasien ?: [], $this->labResultRows($row));
+      $row['finalized_at'] = $final['finalized_at'] ?? '';
+      $row['detail_periksa_lab'] = $summary['parameters'];
       $periksa_lab[] = $row;
     }
 
-    $pasien = $this->db('pasien')->where('no_rkm_medis', $this->core->getRegPeriksaInfo('no_rkm_medis', $_POST['no_rawat']))->oneArray();
-    $reg_periksa = $this->db('reg_periksa')->where('no_rawat', $_POST['no_rawat'])->oneArray();
     $parsialHistory = $billingParsialEnabled ? $this->getParsialHistory($_POST['no_rawat']) : [];
 
     echo $this->draw('rincian.html', [
-      'periksa_lab' => $periksa_lab,
+      'periksa_lab' => $this->tpl->noParse_array(htmlspecialchars_array($periksa_lab)),
+      'can_edit_results' => $this->core->checkPermission($this->core->getUserInfo('username'), 'can_update', 'laboratorium'),
       'no_rawat' => htmlspecialchars($_POST['no_rawat'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-      'laboratorium' => htmlspecialchars_array($laboratorium),
+      'laboratorium' => $this->tpl->noParse_array(htmlspecialchars_array($laboratorium)),
+      'lab_partners' => $this->tpl->noParse_array(htmlspecialchars_array($partners)),
       'pasien' => $pasien,
       'reg_periksa' => $reg_periksa,
       'billing_parsial_enabled' => $billingParsialEnabled ? 'true' : 'false',
@@ -1829,61 +2038,94 @@ class Admin extends AdminModule
     exit();
   }
 
+  private function validateLabOrder(array $input, string $username): array
+  {
+    $pdo = $this->db()->pdo();
+    $lab = $this->labResults();
+    try {
+      $pdo->beginTransaction();
+      $lock = $pdo->getAttribute(\PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
+      $order = $lab->first('SELECT * FROM permintaan_lab WHERE no_rawat = ? AND noorder = ?' . $lock,
+        [$input['no_rawat'] ?? '', $input['noorder'] ?? '']);
+      if (!$order) {
+        throw new \InvalidArgumentException('Permintaan tidak ditemukan. Buka kembali daftar permintaan.');
+      }
+      if ($this->examDate($order['tgl_sampel'] ?? '')) {
+        $pdo->commit();
+        return ['status' => 'success', 'message' => 'Permintaan sudah divalidasi.'];
+      }
+      $doctor = $this->settings->get('settings.pj_laboratorium');
+      if (!$lab->first('SELECT nip FROM petugas WHERE nip = ?', [$username])) {
+        throw new \InvalidArgumentException('Gunakan akun dengan NIP yang terdaftar di Master Data → Petugas.');
+      }
+      if (!$lab->first('SELECT kd_dokter FROM dokter WHERE kd_dokter = ?', [$doctor])) {
+        throw new \InvalidArgumentException('Minta admin memilih Penanggung Jawab Laboratorium di Pengaturan Umum.');
+      }
+      $treatments = $lab->rows('SELECT j.* FROM permintaan_pemeriksaan_lab p
+        JOIN jns_perawatan_lab j ON j.kd_jenis_prw = p.kd_jenis_prw WHERE p.noorder = ?', [$order['noorder']]);
+      if (!$treatments) {
+        throw new \InvalidArgumentException('Permintaan belum memiliki tindakan pemeriksaan.');
+      }
+      $choices = $input['performers'] ?? [];
+      if (!is_array($choices) || array_diff(array_keys($choices), array_column($treatments, 'kd_jenis_prw'))) {
+        throw new \InvalidArgumentException('Pilihan pelaksana tidak sesuai permintaan.');
+      }
+      foreach ($treatments as $treatment) {
+        $code = $treatment['kd_jenis_prw'];
+        $performer = $lab->performer($treatment, $choices[$code] ?? 'default');
+        $exam = [
+          'no_rawat' => $order['no_rawat'], 'kd_jenis_prw' => $code,
+          'tgl_periksa' => $order['tgl_permintaan'], 'jam' => $order['jam_permintaan'],
+        ];
+        $this->db('periksa_lab')->save($exam + [
+          'nip' => $username, 'dokter_perujuk' => $order['dokter_perujuk'],
+          'bagian_rs' => $treatment['bagian_rs'] ?? 0, 'bhp' => $treatment['bhp'],
+          'tarif_perujuk' => $treatment['tarif_perujuk'],
+          'tarif_tindakan_dokter' => $treatment['tarif_tindakan_dokter'],
+          'tarif_tindakan_petugas' => $treatment['tarif_tindakan_petugas'] ?? 0,
+          'kso' => $treatment['kso'], 'menejemen' => $treatment['menejemen'],
+          'biaya' => $treatment['total_byr'] ?? 0, 'kd_dokter' => $doctor,
+          'status' => strtolower($order['status']) === 'ranap' ? 'Ranap' : 'Ralan',
+          'kategori' => $treatment['kategori'], 'noorder_lab' => $order['noorder'],
+        ] + $performer);
+        $templates = $lab->rows('SELECT t.* FROM permintaan_detail_permintaan_lab p
+          JOIN template_laboratorium t ON t.id_template = p.id_template AND t.kd_jenis_prw = p.kd_jenis_prw
+          WHERE p.noorder = ? AND p.kd_jenis_prw = ?', [$order['noorder'], $code]);
+        foreach ($templates as $template) {
+          $this->db('detail_periksa_lab')->save($exam + [
+            'id_template' => $template['id_template'], 'nilai' => '', 'keterangan' => '',
+            'nilai_rujukan' => $template['nilai_rujukan_ld'],
+            'bagian_rs' => $template['bagian_rs'], 'bhp' => $template['bhp'],
+            'bagian_perujuk' => $template['bagian_perujuk'], 'bagian_dokter' => $template['bagian_dokter'],
+            'bagian_laborat' => $template['bagian_laborat'], 'kso' => $template['kso'],
+            'menejemen' => $template['menejemen'], 'biaya_item' => $template['biaya_item'],
+          ]);
+        }
+      }
+      $lab->write('UPDATE permintaan_lab SET tgl_sampel = ?, jam_sampel = ? WHERE noorder = ?',
+        [date('Y-m-d'), date('H:i:s'), $order['noorder']]);
+      $pdo->commit();
+      return ['status' => 'success', 'message' => 'Permintaan laboratorium berhasil divalidasi.'];
+    } catch (\Exception $e) {
+      if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+      }
+      if ($e instanceof \InvalidArgumentException) {
+        return ['status' => 'error', 'message' => $e->getMessage()];
+      }
+      error_log('Gagal validasi permintaan lab (kode ' . $e->getCode() . ')');
+      return ['status' => 'error', 'message' => 'Permintaan belum divalidasi. Periksa apakah tindakan dan jam yang sama sudah tercatat.'];
+    }
+  }
+
   public function postValidasiPermintaanLab()
   {
-    $permintaan_lab = $this->db('permintaan_lab')->where('no_rawat', $_POST['no_rawat'])->where('noorder', $_POST['noorder'])->oneArray();
-    $validasi_permintaan = $this->db('permintaan_lab')->where('no_rawat', $_POST['no_rawat'])->where('noorder', $_POST['noorder'])->save(['tgl_sampel' => date('Y-m-d'), 'jam_sampel' => date('H:i:s')]);
-    $permintaan_pemeriksaan_lab = $this->db('permintaan_pemeriksaan_lab')->where('noorder', $_POST['noorder'])->toArray();
-    //var_dump($permintaan_lab);
-    foreach ($permintaan_pemeriksaan_lab as $row) {
-      $jns_perawatan = $this->db('jns_perawatan_lab')->where('kd_jenis_prw', $row['kd_jenis_prw'])->oneArray();
-      $periksa_lab = $this->db('periksa_lab')
-        ->save([
-          'no_rawat' => $_POST['no_rawat'],
-          'nip' => $this->core->getUserInfo('username', null, true),
-          'kd_jenis_prw' => $row['kd_jenis_prw'],
-          'tgl_periksa' => $_POST['tgl_permintaan'],
-          'jam' => $_POST['jam_permintaan'],
-          'dokter_perujuk' => $permintaan_lab['dokter_perujuk'],
-          'bagian_rs' => $jns_perawatan['bagian_rs'],
-          'bhp' => $jns_perawatan['bhp'],
-          'tarif_perujuk' => $jns_perawatan['tarif_perujuk'],
-          'tarif_tindakan_dokter' => $jns_perawatan['tarif_tindakan_dokter'],
-          'tarif_tindakan_petugas' => $jns_perawatan['tarif_tindakan_petugas'],
-          'kso' => $jns_perawatan['kso'],
-          'menejemen' => $jns_perawatan['menejemen'],
-          'biaya' => $jns_perawatan['total_byr'],
-          'kd_dokter' => $this->settings->get('settings.pj_laboratorium'),
-          'status' => $_POST['status'],
-          'kategori' => 'PK'
-        ]);
-      //var_dump($permintaan_pemeriksaan_lab);
-      $permintaan_detail_permintaan_lab = $this->db('permintaan_detail_permintaan_lab')->where('noorder', $_POST['noorder'])->where('kd_jenis_prw', $row['kd_jenis_prw'])->toArray();
-      foreach ($permintaan_detail_permintaan_lab as $row) {
-        $template_laboratorium = $this->db('template_laboratorium')->where('kd_jenis_prw', $row['kd_jenis_prw'])->where('id_template', $row['id_template'])->oneArray();
-        $this->db('detail_periksa_lab')
-          ->save([
-            'no_rawat' => $_POST['no_rawat'],
-            'kd_jenis_prw' => $row['kd_jenis_prw'],
-            'tgl_periksa' => $_POST['tgl_permintaan'],
-            'jam' => $_POST['jam_permintaan'],
-            'id_template' => $row['id_template'],
-            'nilai' => '',
-            'nilai_rujukan' => $template_laboratorium['nilai_rujukan_ld'],
-            'keterangan' => '',
-            'bagian_rs' => $template_laboratorium['bagian_rs'],
-            'bhp' => $template_laboratorium['bhp'],
-            'bagian_perujuk' => $template_laboratorium['bagian_perujuk'],
-            'bagian_dokter' => $template_laboratorium['bagian_dokter'],
-            'bagian_laborat' => $template_laboratorium['bagian_laborat'],
-            'kso' => $template_laboratorium['kso'],
-            'menejemen' => $template_laboratorium['menejemen'],
-            'biaya_item' => $template_laboratorium['biaya_item']
-          ]);
-        //var_dump($permintaan_detail_permintaan_lab);
-      }
+    $username = $this->core->getUserInfo('username');
+    if (!$this->core->checkPermission($username, 'can_create', 'laboratorium')) {
+      $this->saveResponse(403, 'Anda tidak memiliki izin memvalidasi permintaan laboratorium.');
     }
-    exit();
+    $response = $this->validateLabOrder($_POST, $username);
+    $this->saveResponse($response['status'] === 'success' ? 200 : 422, $response['message']);
   }
 
   public function postHapusDetailPermintaan()

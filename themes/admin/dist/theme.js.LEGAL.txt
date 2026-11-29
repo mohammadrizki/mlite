@@ -1,0 +1,67 @@
+Bundled license information:
+
+@preline/dropdown/non-auto.mjs:
+  /*
+   * HSBasePlugin
+   * @version: 5.1.0
+   * @author: Preline Labs Ltd.
+   * @license: Licensed under MIT and Preline UI Fair Use License (https://preline.co/docs/license.html)
+   * Copyright 2024 Preline Labs Ltd.
+   */
+  /*
+   * @version: 5.1.0
+   * @author: Preline Labs Ltd.
+   * @license: Licensed under MIT and Preline UI Fair Use License (https://preline.co/docs/license.html)
+   * Copyright 2024 Preline Labs Ltd.
+   */
+  /*
+   * HSDropdown
+   * @version: 5.1.0
+   * @author: Preline Labs Ltd.
+   * @license: Licensed under MIT and Preline UI Fair Use License (https://preline.co/docs/license.html)
+   * Copyright 2024 Preline Labs Ltd.
+   */
+
+@preline/overlay/non-auto.mjs:
+  /*
+   * HSBasePlugin
+   * @version: 5.1.0
+   * @author: Preline Labs Ltd.
+   * @license: Licensed under MIT and Preline UI Fair Use License (https://preline.co/docs/license.html)
+   * Copyright 2024 Preline Labs Ltd.
+   */
+  /*
+   * @version: 5.1.0
+   * @author: Preline Labs Ltd.
+   * @license: Licensed under MIT and Preline UI Fair Use License (https://preline.co/docs/license.html)
+   * Copyright 2024 Preline Labs Ltd.
+   */
+  /*
+   * HSOverlay
+   * @version: 5.1.0
+   * @author: Preline Labs Ltd.
+   * @license: Licensed under MIT and Preline UI Fair Use License (https://preline.co/docs/license.html)
+   * Copyright 2024 Preline Labs Ltd.
+   */
+
+@preline/tabs/non-auto.mjs:
+  /*
+   * HSBasePlugin
+   * @version: 5.1.0
+   * @author: Preline Labs Ltd.
+   * @license: Licensed under MIT and Preline UI Fair Use License (https://preline.co/docs/license.html)
+   * Copyright 2024 Preline Labs Ltd.
+   */
+  /*
+   * @version: 5.1.0
+   * @author: Preline Labs Ltd.
+   * @license: Licensed under MIT and Preline UI Fair Use License (https://preline.co/docs/license.html)
+   * Copyright 2024 Preline Labs Ltd.
+   */
+  /*
+   * HSTabs
+   * @version: 5.1.0
+   * @author: Preline Labs Ltd.
+   * @license: Licensed under MIT and Preline UI Fair Use License (https://preline.co/docs/license.html)
+   * Copyright 2024 Preline Labs Ltd.
+   */

@@ -27,7 +27,7 @@ class BaseModule
     {
     }
 
-    protected function draw($file, array $variables = [])
+    protected function draw($file, array $variables = [], bool $electronic = false)
     {
         if (!empty($variables)) {
             foreach ($variables as $key => $value) {
@@ -43,7 +43,7 @@ class BaseModule
             }
         }
 
-        return $this->tpl->draw($file);
+        return $this->tpl->draw($file, electronic: $electronic);
     }
 
     protected function settings($module, $field = false, $value = false)

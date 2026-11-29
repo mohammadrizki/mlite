@@ -1238,8 +1238,7 @@ class Admin extends AdminModule
     $this->tpl->set('no_rawat', $no_rawat);
     $this->tpl->set('wagateway', $this->settings->get('wagateway'));
 
-    // render HTML TANPA draw()
-    $html = $this->draw('cetakhasil.html');
+    $html = $this->draw('cetakhasil.html', electronic: true);
 
     /* =======================
      * mPDF
@@ -1250,7 +1249,6 @@ class Admin extends AdminModule
       'orientation' => 'P'
     ]);
 
-    $mpdf->SetHTMLHeader($this->core->setPrintHeader());
     $mpdf->SetHTMLFooter($this->core->setPrintFooter());
 
     $css = '

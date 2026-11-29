@@ -18,19 +18,40 @@ $("#index").on('click', '#tutupform', function(event){
   $("#tutupform").attr("id", "bukaform");
 });
 
-// ketika inputbox no_rm_medis diklik
-$("#form").on("click","#no_rkm_medis", function(event){
-  var baseURL = mlite.url + '/' + mlite.admin;
-  event.preventDefault();
-  var url = baseURL + '/pasien/maxid?t=' + mlite.token;
-  $.post(url, {
-  } ,function(data) {
-    $("#no_rkm_medis").val(data);
-  });
+$("#form").on("change", "#norm_manual", function () {
+  var number = $("#form input[name=no_rkm_medis]");
+  number.prop("readonly", !this.checked);
+  if (this.checked) number.focus();
 });
+
+function tampilkanGalatPasien(message, errors) {
+  var form = $("#form");
+  var summary = form.find("#pasien-save-errors");
+  summary.empty().append($("<p>").text(message)).show();
+  var list = $("<ul>").appendTo(summary);
+  $.each(errors || {}, function (field, text) {
+    $("<li>").text(text).appendTo(list);
+    var input = form.find("[name]").filter(function () { return this.name === field; }).first();
+    if (!input.length) return;
+    var container = input.closest("div[class^=col-sm-]");
+    var id = "pasien-error-" + field;
+    input.attr({"aria-invalid": "true", "aria-describedby": id});
+    container.addClass("has-error").append($("<span>", {id: id, "class": "help-block pasien-field-error"}).text(text));
+  });
+  summary.trigger("focus");
+}
+
+function bersihkanGalatPasien() {
+  var form = $("#form");
+  form.find("#pasien-save-errors").empty().hide();
+  form.find(".pasien-field-error").parent().removeClass("has-error");
+  form.find(".pasien-field-error").remove();
+  form.find("[aria-describedby^=pasien-error-]").removeAttr("aria-invalid aria-describedby");
+}
 
 // tombol batal diklik
 $("#form").on("click", "#batal", function(event){
+  bersihkanGalatPasien();
   bersih();
 });
 
@@ -69,28 +90,11 @@ $("#form").on("click", "#simpan", function(event){
 
   var url = baseURL + '/pasien/save?t=' + mlite.token;
 
-  if(no_rkm_medis == '') {
-    alert('Nomor rekam medis masih kosong!')
-  }
+  bersihkanGalatPasien();
+  var button = $(this).prop("disabled", true);
+  var action = $("#form input[name=no_rkm_medis]").prop("disabled") ? "update" : "create";
 
-  else if(nm_pasien == '') {
-    alert('Nama pasien masih kosong!')
-  }
-
-  else if(nm_ibu == '') {
-    alert('Nama ibu masih kosong!')
-  }
-
-  else if(tgl_lahir == '') {
-    alert('Tanggal lahir masih kosong!')
-  }
-
-  else if(jk == '') {
-    alert('Jenis kelamin belum dipilih!')
-  }
-
-  else {
-    $.post(url,{
+  $.post(url, {
       no_rkm_medis: no_rkm_medis,
       nm_pasien: nm_pasien,
       nm_ibu: nm_ibu,
@@ -118,11 +122,9 @@ $("#form").on("click", "#simpan", function(event){
       nm_kel:nm_kel,
       kd_pj: kd_pj,
       no_peserta: no_peserta,
-      manual: manual 
-    } ,function(data) {
-      // console.log(data);
-      if (typeof data === 'string') data = JSON.parse(data);
-      
+      manual: manual,
+      patient_action: action
+    }, function(data) {
       var audio = new Audio('{?=url()?}/assets/sound/' + data.status + '.mp3');
       audio.play();
       if(data.status == 'success') {
@@ -144,17 +146,18 @@ $("#form").on("click", "#simpan", function(event){
         "</div>").show();
         $(".alert-dismissible").fadeTo(3000, 500).slideUp(500);
       }
-      if(data.status == 'error') {
-        $('#notif').html("<div class=\"alert alert-danger alert-dismissible fade in\" role=\"alert\" style=\"border-radius:0px;margin-top:-15px;\">"+
-        "Gagal menyimpan data pendaftaran pasien!<br>"+
-        data.message+
-        "<button type=\"button\" class=\"close\" data-dismiss=\"alert\" aria-label=\"Close\">&times;</button>"+
-        "</div>").show();
-        $(".alert-dismissible").fadeTo(3000, 500).slideUp(500);
+      if (data.status === "error") {
+        tampilkanGalatPasien(data.msg, data.errors);
       }
+    }, "json").fail(function (response) {
+      var data = response.responseJSON;
+      tampilkanGalatPasien(
+        data && data.msg ? data.msg : "Penyimpanan belum dapat dikonfirmasi. Periksa daftar pasien sebelum mencoba lagi. Jika sesi berakhir, masuk kembali.",
+        data && data.errors
+      );
+    }).always(function () {
+      button.prop("disabled", false);
     });
-  }
-
 });
 
 // ketika baris data diklik
@@ -284,7 +287,9 @@ function bersih(){
   $('textarea[name=alamat]').val("");
   $('input:text[name=no_tlp]').val("");
   $('input:text[name=no_peserta]').val("");
-  $('#tgl_daftar').val("");
+  $('#tgl_daftar').val(moment().format('YYYY-MM-DD'));
+  $('#norm_manual').prop({checked: false, disabled: false});
+  $('#no_rkm_medis').prop('readonly', true);
   $('#email').val("");
   $('select').selectator('destroy');
   $('select[name=gol_darah]').val("");

@@ -1742,7 +1742,10 @@ class Admin extends AdminModule
       $settings = $this->settings('settings');
       $this->tpl->set('settings', $this->tpl->noParse_array(htmlspecialchars_array($settings)));
       $pasien = $this->db('pasien')->where('no_rkm_medis', $no_rkm_medis)->oneArray();
-      echo $this->draw('persetujuan.umum.html', ['pasien' => htmlspecialchars_array($pasien)]);
+      echo $this->draw('persetujuan.umum.html', [
+        'pasien' => htmlspecialchars_array($pasien),
+        'print_top_mm' => json_encode(\Systems\Lib\PrintLayout::topMargin($this->settings, 'persetujuan_umum')),
+      ]);
       exit();
     }
 
@@ -2538,7 +2541,7 @@ class Admin extends AdminModule
             'orientation' => 'L'
         ]);
 
-        $mpdf->SetHTMLHeader($this->core->setPrintHeader());
+        $mpdf->SetHTMLHeader($this->core->setPrintHeader('kunjungan_rawat_jalan'));
         $mpdf->SetHTMLFooter($this->core->setPrintFooter());
 
         // ambil data
@@ -2552,7 +2555,7 @@ class Admin extends AdminModule
 
         // CSS
         $mpdf->WriteHTML(
-            $this->core->setPrintCss(),
+            $this->core->setPrintCss('kunjungan_rawat_jalan'),
             \Mpdf\HTMLParserMode::HEADER_CSS
         );
 

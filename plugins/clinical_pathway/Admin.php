@@ -756,7 +756,7 @@ class Admin extends AdminModule
         $html = $this->draw('print.cp.html', [
             'print' => htmlspecialchars_array($print),
             'mode' => 'pdf'
-        ]);
+        ], electronic: true);
 
         $mpdf = new \Mpdf\Mpdf([
             'mode' => 'utf-8',

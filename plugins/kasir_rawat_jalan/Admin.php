@@ -2905,9 +2905,9 @@ class Admin extends AdminModule
         $this->tpl->set('fullname', $this->core->getUserInfo('fullname', null, true));
 
         /* ===============================
-        * RENDER HTML SEKALI
+        * RENDER PDF ELEKTRONIK
         * =============================== */
-        $html = $this->draw('billing.besar.html');
+        $html = $this->draw('billing.besar.html', electronic: true);
 
         /* ===============================
         * GENERATE PDF
@@ -2937,7 +2937,7 @@ class Admin extends AdminModule
         /* ===============================
         * OUTPUT HTML (PREVIEW)
         * =============================== */
-        echo $html;
+        echo $this->draw('billing.besar.html');
         break;
         case "kecil":
         if (!$billingControl['billing_exists']) {

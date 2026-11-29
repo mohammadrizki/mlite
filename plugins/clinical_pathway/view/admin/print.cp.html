@@ -227,15 +227,15 @@
 <div class="sheet">
   <table class="cp-header">
     <tr>
-      <td class="logo-box">
+      <!-- print-letterhead:clinical_pathway --><td class="logo-box">
         {if: isset_or($print.hospital.logo_url)}
         <img src="{?=isset_or($print.hospital.logo_url)?}" height="60" alt="Logo RS">
         {/if}
-      </td>
+      </td><!-- /print-letterhead -->
       <td class="header-title">
         <div class="main-title">Clinical Pathway</div>
         <div class="sub-title">{?=isset_or($print.header.nama_cp, 'Clinical Pathway')?}</div>
-        <div class="hospital-line">{?=isset_or($print.hospital.nama_instansi)?}</div>
+        <!-- print-letterhead:clinical_pathway --><div class="hospital-line">{?=isset_or($print.hospital.nama_instansi)?}</div><!-- /print-letterhead -->
       </td>
       <td class="doc-box">
         <strong>No. Dok:</strong> CP/{?=isset_or($print.header.kode_cp, '-')?}<br>

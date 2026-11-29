@@ -38,25 +38,13 @@ $(function () {
 	if($('#notify').length)
     {
 		$('#notify').slideDown(500);
-        if($( window ).width() < 768)
-            $('#content-wrapper').animate({'top' : '+=46'}, 500);
 
 		setTimeout(function() {
 			$('#notify').slideUp(500);
-            if($( window ).width() < 768)
-                $('#content-wrapper').animate({'top' : '-=46'}, 500);
 		}, 8000);
 	}
 });
 
-
-/* 7. TINYNAV
---------------------------------------------------------- */
-$(function () {
-    $('.panel-heading .nav-tabs').tinyNav({
-        active: 'active'
-    });
-});
 
 /* 8. CUSTOM CHECKBOXES & RADIO BUTTONS
 --------------------------------------------------------- */
@@ -84,7 +72,7 @@ $('a[data-toggle="modal"]').on('click', function(e) {
 
 /* 10. CUSTOM SELECT
 --------------------------------------------------------- */
-$('select').each(function () {
+$('select').not('#lab-treatment-filters select').each(function () {
     var options = {
         useDimmer: true,
         useSearch: false,

@@ -39,9 +39,9 @@
 		<div id="laporan">
 			<center>
 				<header>
-					<h3>{?=isset_or($settings.nama_instansi)?}</h3>
+					<!-- print-letterhead:arus_kas --><h3>{?=isset_or($settings.nama_instansi)?}</h3>
 					<p style="margin-top:-10px;">{?=isset_or($settings.alamat)?}</p>
-					<hr style="margin-top:0;">
+					<hr style="margin-top:0;"><!-- /print-letterhead -->
 					<p>
             <b>Laporan Arus Kas</b><br>
             {if: isset($tgl_awal) && isset($tgl_akhir)}

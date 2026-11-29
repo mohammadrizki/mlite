@@ -25,6 +25,7 @@
                 <button type="submit" class="btn btn-primary">Tampilkan Laporan</button>
                 <button type="button" class="btn btn-success" onclick="exportExcel()">Export Excel</button>
                 <button type="button" class="btn btn-info" onclick="cetakPdfAntrian()">Cetak PDF</button>
+                <button type="button" class="btn btn-default" onclick="cetakPdfAntrian(true)">Simpan PDF</button>
               </div>
             </div>
           </div>
@@ -90,7 +91,7 @@ function exportExcel() {
   form.submit();
 }
 
-function cetakPdfAntrian() {
+function cetakPdfAntrian(electronic = false) {
   var tgl_awal = document.querySelector('input[name="tgl_awal"]').value;
   var tgl_akhir = document.querySelector('input[name="tgl_akhir"]').value;
   
@@ -100,6 +101,6 @@ function cetakPdfAntrian() {
   }
   
   var url = '{?=url([ADMIN, "laporan", "cetakpdfantrian"])?}&tgl_awal=' + tgl_awal + '&tgl_akhir=' + tgl_akhir;
-  window.open(url, '_blank', 'width=800,height=600');
+  window.open(url + (electronic ? '&electronic=1' : ''), '_blank', 'width=800,height=600');
 }
 </script>

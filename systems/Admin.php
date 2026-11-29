@@ -196,6 +196,27 @@ class Admin extends Main
             }
         }
         $this->assign['nav'] = $nav;
+        $categories = [
+            'main' => ['Administrasi', 'th-large'],
+            'layanan' => ['Layanan', 'stethoscope'],
+            'manajemen' => ['Manajemen', 'briefcase'],
+            'farmasi' => ['Farmasi', 'medkit'],
+            'rekammedik' => ['Rekam Medik', 'folder-open'],
+            'bridging' => ['Bridging', 'link'],
+            'keuangan' => ['Keuangan', 'credit-card'],
+        ];
+        $byCategory = [];
+        foreach ($nav as $item) {
+            $byCategory[$item['category']][] = $item;
+        }
+        $this->assign['workspace_nav'] = [];
+        foreach ($categories as $category => [$label, $icon]) {
+            if (!empty($byCategory[$category])) {
+                $this->assign['workspace_nav'][] = [
+                    'name' => $label, 'icon' => $icon, 'items' => $byCategory[$category],
+                ];
+            }
+        }
     }
 
     public function getModuleInfo($dir)

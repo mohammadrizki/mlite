@@ -1,4 +1,5 @@
-<div id="form">
+<div id="patient-form-fields">
+  <div class="col-md-12"><div id="pasien-save-errors" class="alert alert-danger" role="alert" tabindex="-1" style="display:none"></div></div>
   <div class="col-md-6">
     <div class="panel panel-default">
       <div class="panel-body">
@@ -7,39 +8,39 @@
             <label for="no_rkm_medis" class="col-sm-3 control-label">Nomor RM</label>
             <div class="col-sm-4">
               <div class="input-group" style="width: 100%">
-                <input type="text" id="no_rkm_medis" name="no_rkm_medis" class="form-control" value="{$pasien.no_rkm_medis}" {if: !empty($pasien.no_rkm_medis)}disabled{/if}>
-                <span class="input-group-addon"><input type="checkbox" name="manual" id="norm_manual"></span>
+                <input type="text" id="no_rkm_medis" name="no_rkm_medis" class="form-control" value="{$pasien.no_rkm_medis}" {if: !empty($pasien.no_rkm_medis)}disabled{else}readonly placeholder="Otomatis"{/if}>
+                <span class="input-group-addon"><input type="checkbox" name="manual" id="norm_manual" aria-label="Isi nomor RM secara manual" {if: !empty($pasien.no_rkm_medis)}disabled{/if}></span>
               </div>
             </div>
-            <label for="tgl_daftar" class="col-sm-2 control-label">Tgl. Daftar</label>
+            <label for="tgl_daftar" class="col-sm-2 control-label">Tgl. Daftar *</label>
             <div class="col-sm-3">
               <input type="text" id="tgl_daftar" name="tgl_daftar" class="form-control tgl_daftar" value="{$pasien.tgl_daftar}">
             </div>
           </div>
           <div class="form-group">
-            <label for="nm_pasien" class="col-sm-3 control-label">Nama</label>
+            <label for="nm_pasien" class="col-sm-3 control-label">Nama pasien *</label>
             <div class="col-sm-9">
-              <input type="text" name="nm_pasien" class="form-control nama" value="{$pasien.nm_pasien}">
+              <input type="text" id="nm_pasien" name="nm_pasien" aria-required="true" class="form-control nama" value="{$pasien.nm_pasien}">
             </div>
           </div>
           <div class="form-group">
-            <label for="jk" class="col-sm-3 control-label">Sex</label>
+            <label for="jk" class="col-sm-3 control-label">Jenis Kelamin *</label>
             <div class="col-sm-4">
               <select class="form-control" name="jk" id="jk">
                 <option value="L" {if: $pasien.jk == 'L'}selected{/if}>Laki-Laki</option>
                 <option value="P" {if: $pasien.jk == 'P'}selected{/if}>Perempuan</option>
               </select>
             </div>
-            <label for="tgl_lahir" class="col-sm-2 control-label">Tgl. Lahir</label>
+            <label for="tgl_lahir" class="col-sm-2 control-label">Tgl. Lahir *</label>
             <div class="col-sm-3">
               <input type="text" id="tgl_lahir" name="tgl_lahir" class="form-control tgl_lahir" value="{$pasien.tgl_lahir}">
             </div>
           </div>
           <div class="{if: $admin_mode == 'simple'}hidden{/if}">
             <div class="form-group">
-              <label for="" class="col-sm-3 control-label">Nama Ibu</label>
+              <label for="nm_ibu" class="col-sm-3 control-label">Nama Ibu *</label>
               <div class="col-sm-4">
-                <input type="text" name="nm_ibu" class="form-control" value="{$pasien.nm_ibu}">
+                <input type="text" id="nm_ibu" name="nm_ibu" class="form-control" value="{$pasien.nm_ibu}">
               </div>
               <label for="gol_darah" class="col-sm-2 control-label">Darah</label>
               <div class="col-sm-3">
@@ -86,9 +87,9 @@
             </div>
           </div>
           <div class="form-group">
-            <label for="asuransi" class="col-sm-3 control-label">Penjamin</label>
+            <label for="kd_pj" class="col-sm-3 control-label">Penjamin *</label>
             <div class="col-sm-4">
-              <select class="form-control" name="kd_pj">
+              <select class="form-control" name="kd_pj" id="kd_pj">
                 {loop: $penjab}
                 <option value="{$value.kd_pj}" {if: $pasien.kd_pj == $value.kd_pj}selected{/if}>{$value.png_jawab}</option>
                 {/loop}
@@ -135,9 +136,9 @@
               <textarea name="alamat" rows="3" class="form-control">{$pasien.alamat}</textarea>
             </div>
           </div>
-          <div class="{if: $admin_mode == 'simple'}hidden{/if}">
+          <div>
             <div class="form-group">
-              <label for="propinsi" class="col-sm-3 control-label">Propinsi</label>
+              <label for="kd_prop" class="col-sm-3 control-label">Propinsi</label>
               <div class="col-sm-4">
                 <select name="kd_prop" id="kd_prop" class="form-control" onchange="_updateNmPropFromSelect(); _cascadePropChange()">
                   <option value=""{if: $pasien.kd_prop == ''} selected{/if}>-- Pilih Propinsi --</option>

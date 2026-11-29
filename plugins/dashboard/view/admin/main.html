@@ -1,199 +1,23 @@
-<style>
-  html {
-    height: 0;
-    background: url('{?=url()?}/{?=isset_or($settings.wallpaper)?}') no-repeat center center fixed;
-    -webkit-background-size: cover;
-    -moz-background-size: cover;
-    -o-background-size: cover;
-    background-size: cover;
-  }
-
-  body {
-    height: 0;
-  }
-
-  #content-wrapper {
-    top: 0;
-    background: transparent;
-  }
-
-  .dashboard_wall {
-    position: fixed;
-    bottom: 120px;
-    left: 80px;
-    width: 100%;
-    color: {?=isset_or($settings.text_color)?} !important;
-  }
-
-  p.title {
-    position: absolute;
-    bottom: 30px;
-    left: 140px;
-    font-size: 32px;
-    text-shadow: -1px -1px 0 #ffffff, 1px -1px 0 #ffffff, -1px 1px 0 #ffffff, 1px 1px 0 #ffffff;
-  }
-
-  p.alamat {
-    position: absolute;
-    bottom: 0px;
-    left: 140px;
-    font-size: 16px;
-    text-shadow: -1px -1px 0 #ffffff, 1px -1px 0 #ffffff, -1px 1px 0 #ffffff, 1px 1px 0 #ffffff;
-  }
-
-  div.coba {
-    position: relative !important;
-    top: 120px;
-    margin: 0 15px;
-    /* display: none; */
-  }
-
-  @media (max-width: 600px) {
-    .dashboard_wall {
-      position: fixed;
-      bottom: 100px;
-      left: 0px;
-      min-width: 600px;
-    }
-
-    img.logo {
-      width: 80px;
-    }
-
-    p.title {
-      position: absolute;
-      bottom: 20px;
-      left: 80px;
-      font-size: 18px;
-      text-shadow: -1px -1px 0 #ffffff, 1px -1px 0 #ffffff, -1px 1px 0 #ffffff, 1px 1px 0 #ffffff;
-    }
-
-    p.alamat {
-      position: absolute;
-      bottom: 10px;
-      left: 80px;
-      font-size: 10px;
-      text-shadow: -1px -1px 0 #ffffff, 1px -1px 0 #ffffff, -1px 1px 0 #ffffff, 1px 1px 0 #ffffff;
-    }
-
-    div.coba.halo {
-      position: absolute;
-      width: 82px;
-      height: 20px;
-      left: 80px;
-      top: 80px;
-
-      font-family: Graphik;
-      font-style: normal;
-      font-weight: 600;
-      font-size: 18px;
-      line-height: 20px;
-      /* identical to box height */
-
-
-      color: #FFFFFF;
-    }
-
-    div.coba {
-      position: relative;
-      width: 250px;
-      height: 144px;
-      left: 0px;
-      top: 130px;
-      margin: 0;
-
-      /* background: linear-gradient(269.6deg, #56549E 0.35%, #AEA1E6 101.48%); */
-      border-radius: 0px 20px 20px 0px;
-
-    }
-  }
-
-  @media (max-width: 768px) and (min-width: 601px) {
-    .dashboard_wall {
-      position: fixed;
-      bottom: 100px;
-      left: 0px;
-      min-width: 600px;
-    }
-
-    img.logo {
-      width: 80px;
-    }
-
-    p.title {
-      position: absolute;
-      bottom: 20px;
-      left: 80px;
-      font-size: 18px;
-      text-shadow: -1px -1px 0 #ffffff, 1px -1px 0 #ffffff, -1px 1px 0 #ffffff, 1px 1px 0 #ffffff;
-    }
-
-    p.alamat {
-      position: absolute;
-      bottom: 10px;
-      left: 80px;
-      font-size: 10px;
-      text-shadow: -1px -1px 0 #ffffff, 1px -1px 0 #ffffff, -1px 1px 0 #ffffff, 1px 1px 0 #ffffff;
-    }
-
-    div.coba.halo {
-      position: absolute;
-      width: 152px;
-      height: 20px;
-      left: 160px;
-      top: 420px;
-
-      font-family: Graphik;
-      font-style: normal;
-      font-weight: 600;
-      font-size: 18px;
-      line-height: 20px;
-      /* identical to box height */
-
-
-      color: #FFFFFF;
-    }
-
-    div.coba {
-      position: relative;
-      width: 365px;
-      height: 84px;
-      left: 0px;
-      top: 424px;
-      margin: 0;
-
-      /* background: linear-gradient(269.6deg, #56549E 0.35%, #AEA1E6 101.48%); */
-      border-radius: 0px 20px 20px 0px;
-
-    }
-  }
-
-  .badge-success {
-    background-color: #222;
-  }
-
-  .btn-group .btn-fab {
-    position: fixed !important;
-    right: 20px;
-    bottom: 60px;
-  }
-</style>
-
-<div class="dashboard_wall">
-  <img src="{?=url()?}/{?=isset_or($settings.logo)?}" class="logo" width="120px" alt="">
-  <p class="title">{?=isset_or($settings.nama_instansi)?}</p>
-  <p class="alamat">{?=isset_or($settings.alamat)?} - {?=isset_or($settings.kota)?} - {?=isset_or($settings.propinsi)?}</p>
-</div>
+<section class="mlite-dashboard-card tw:mb-5 tw:rounded-2xl tw:border tw:border-solid tw:border-slate-200 tw:bg-white tw:p-5 tw:sm:p-8">
+  <div class="tw:flex tw:items-center tw:gap-4">
+    <img src="{?=url()?}/{?=isset_or($settings.logo)?}" class="tw:size-14 tw:shrink-0 tw:object-contain" alt="">
+    <div class="tw:min-w-0">
+      <h1 class="tw:m-0 tw:text-[24px] tw:font-semibold">{?=isset_or($settings.nama_instansi)?}</h1>
+      <p class="tw:mt-2 tw:mb-0 tw:text-slate-600">{?=isset_or($settings.alamat)?} · {?=isset_or($settings.kota)?}, {?=isset_or($settings.propinsi)?}</p>
+    </div>
+  </div>
+  <a href="{?=url([ADMIN,'dashboard','menu'])?}" data-toggle="modal" data-target="#menuModal" class="mlite-dashboard-action tw:mt-5 tw:inline-flex tw:items-center tw:gap-2"><i class="fa fa-th-large" aria-hidden="true"></i> Buka daftar modul</a>
+</section>
 {if: $presensi}
-<div class="btn-group">
-  <a href="javascript:void(0)" onclick="getDistanceFromLatLonInKm()" class="btn btn-danger btn-fab">
+<div class="tw:mb-4">
+  <a href="javascript:void(0)" onclick="getDistanceFromLatLonInKm()" class="btn btn-primary">
     <i class="fa fa-camera"></i> Presensi Online
   </a>
 </div>
   {if: $notif_presensi == 'true'}
     {if: $cek_presensi}
-    <div class="alert alert-success coba" role="alert">
-      <div class="halo">
+    <div class="alert alert-success" role="alert">
+      <div class="tw:mb-1">
         <b>Halo {?=isset_or($nama)?}</b>
       </div>
       <i class="fa fa-thumbs-up"></i> Anda Sudah Presensi Masuk
@@ -201,16 +25,16 @@
       <i>* {?=isset_or($teks)?} *</i>
     </div>
     {elseif: $cek_rekap}
-    <div class="alert alert-info coba" role="alert">
-      <div class="halo">
+    <div class="alert alert-info" role="alert">
+      <div class="tw:mb-1">
         <b>Halo {?=isset_or($nama)?}</b>
       </div>
       <i class="fa fa-check-square"></i> Anda Sudah Presensi Pulang<br>
       <i>* {?=isset_or($teks)?} *</i>
     </div>
     {else}
-    <div class="alert alert-warning coba" role="alert">
-      <div class="halo">
+    <div class="alert alert-warning" role="alert">
+      <div class="tw:mb-1">
         <b>Halo {?=isset_or($nama)?}</b>
       </div>
       <i class="fa fa-exclamation-triangle"></i> Anda Belum Presensi<br>

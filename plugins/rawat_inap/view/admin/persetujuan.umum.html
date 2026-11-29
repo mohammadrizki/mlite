@@ -192,7 +192,8 @@
     </table>   
 </div>
 
-<button class="btn btn-default" id="export_pdf">Print PDF</button>
+<button class="btn btn-default" id="export_pdf">Cetak PDF</button>
+<button class="btn btn-default" id="save_pdf">Simpan PDF</button>
 
         <script type="text/javascript">
             var canvas, ctx, flag = false,
@@ -270,26 +271,33 @@
     // ===========================================
     // Ketika tombol export pdf di tekan
     // ===========================================
-    $("#export_pdf").click(function () {
+    $("#export_pdf, #save_pdf").click(function () {
+        const electronic = this.id === "save_pdf";
         var doc = new jsPDF('p', 'pt', 'A4'); /* pilih 'l' atau 'p' */
-        var img = "{?=base64_encode(file_get_contents(url(ADMIN . '/' . $settings['logo'])))?}";
+        const topMm = electronic ? null : {$print_top_mm};
+        const topPt = topMm === null ? null : topMm * 72 / 25.4;
+        const titleY = topPt === null ? 110 : topPt + 14;
         var canvas = document.getElementById('canvas');
         var imgData = canvas.toDataURL("image/png", 1.0);
-        doc.addImage(img, 'JPEG', 20, 10, 50, 50);
-        doc.setFontSize(20);
-        doc.text("{?=isset_or($settings.nama_instansi)?}", 80, 35, null, null, null);
-        doc.setFontSize(10);
-        doc.text("{?=isset_or($settings.alamat)?} - {?=isset_or($settings.kota)?} - {?=isset_or($settings.propinsi)?}", 80, 46, null, null, null);
-        doc.text("Telepon: {?=isset_or($settings.nomor_telepon)?} - Email: {?=isset_or($settings.email)?}", 80, 56, null, null, null);
-        doc.line(20,70,572,70,null); /* doc.line(20,70,820,70,null); --> Jika landscape */
-        doc.line(20,72,572,72,null); /* doc.line(20,72,820,72,null); --> Jika landscape */
+        if (topPt === null) {
+            var img = "{?=\Systems\Lib\PrintLayout::logoBase64($settings['logo'] ?? '')?}";
+            if (img) doc.addImage(img, 'JPEG', 20, 10, 50, 50);
+            doc.setFontSize(20);
+            doc.text("{?=isset_or($settings.nama_instansi)?}", 80, 35, null, null, null);
+            doc.setFontSize(10);
+            doc.text("{?=isset_or($settings.alamat)?} - {?=isset_or($settings.kota)?} - {?=isset_or($settings.propinsi)?}", 80, 46, null, null, null);
+            doc.text("Telepon: {?=isset_or($settings.nomor_telepon)?} - Email: {?=isset_or($settings.email)?}", 80, 56, null, null, null);
+            doc.line(20,70,572,70,null); /* doc.line(20,70,820,70,null); --> Jika landscape */
+            doc.line(20,72,572,72,null); /* doc.line(20,72,820,72,null); --> Jika landscape */
+        }
         doc.setFontSize(14);
-        doc.text("PERSETUJUAN UMUM / GENERAL CONSENT", 300, 110, null, null, 'center');
+        doc.text("PERSETUJUAN UMUM / GENERAL CONSENT", 300, titleY, null, null, 'center');
         const totalPagesExp = "{total_pages_count_string}";        
         doc.autoTable({
             html: '#tbl_persetujuan_umum',
-            startY: 140,
+            startY: titleY + 30,
             margin: {
+                top: topPt === null ? 40 : topPt,
                 left: 60, 
                 right: 40
             }, 
@@ -308,17 +316,28 @@
             }
         });
         
+        let signatureY = 580;
+        if (topPt !== null) {
+            signatureY = doc.autoTable.previous.finalY + 24;
+            if (signatureY + 150 > doc.internal.pageSize.height) {
+                doc.addPage();
+                signatureY = topPt + 14;
+            }
+        }
         doc.isFinished = true;
         doc.setFontSize(11);
-        doc.text("{?=isset_or($settings.kota)?}, {?=date('Y-m-d')?}", 350, 580, null, null, null);
-        doc.addImage(imgData, 'JPEG', 300, 590, 220, 130);
-        doc.text("(_________________________)", 350, 710, null, null, null);
+        doc.text("{?=isset_or($settings.kota)?}, {?=date('Y-m-d')?}", 350, signatureY, null, null, null);
+        doc.addImage(imgData, 'JPEG', 300, signatureY + 10, 220, 130);
+        doc.text("(_________________________)", 350, signatureY + 130, null, null, null);
         doc.isFinished = false;
 
         if (typeof doc.putTotalPages === 'function') {
             doc.putTotalPages(totalPagesExp);
         }
-        // doc.save('table_data_icd9.pdf')
+        if (electronic) {
+            doc.save('persetujuan-umum.pdf');
+            return;
+        }
         window.open(doc.output('bloburl'), '_blank',"toolbar=no,status=no,menubar=no,scrollbars=no,resizable=no,modal=yes");  
       
     })    

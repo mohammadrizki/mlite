@@ -18,8 +18,9 @@
 																<dt>Tempat Lahir</dt><dd>{?= $kepegawaian.pegawai.tmp_lahir ?}</dd>
 																<dt>Tanggal Lahir</dt><dd>{?= $kepegawaian.pegawai.tgl_lahir ?}</dd>
 																<dt>Jenis Kelamin</dt><dd>{?= $kepegawaian.pegawai.jk ?}</dd>
-																<dt>Agama</dt><dd>{?= $kepegawaian.petugas.agama ?}</dd>
-																<dt>Status Nikah</dt><dd>{?= $kepegawaian.petugas.stts_nikah ?}</dd>
+                                <dt>Golongan Darah</dt><dd>{?= isset_or($kepegawaian.pegawai.gol_darah) ?}</dd>
+                                <dt>Agama</dt><dd>{?= isset_or($kepegawaian.pegawai.agama) ?}</dd>
+                                <dt>Status Nikah</dt><dd>{?= isset_or($kepegawaian.pegawai.stts_nikah) ?}</dd>
 				                    </dl>
 												</div>
 										</div>

@@ -46,7 +46,7 @@
 	<body>
 		<div id="faktur" style="margin: auto 0;">
 		<center>
-			<table width="740px">
+			<!-- print-letterhead:radiologi_hasil --><table width="740px">
 				<tr style="border:none;">
 					<td width="80px">
 						<img width="70px" src='{?=url()?}/{$settings.logo}' />
@@ -58,7 +58,7 @@
 					</td>
 				</tr>
 			</table>
-			<hr style="border-top: 3px double #8c8b8b;width:740px;">
+			<hr style="border-top: 3px double #8c8b8b;width:740px;"><!-- /print-letterhead -->
 			<table width="740px">
 				<tr style="border:none;">
 					<td width="150px">Nama Pasien/RM</td>
@@ -163,6 +163,7 @@
 				<button type="button" class="btn btn-warning" data-toggle="modal" href="#emailModal"><span class="glyphicon glyphicon-send"></span> Kirim Email</button>
 				<button type="button" class="btn btn-info" data-toggle="modal" href="#waModal"><span class="glyphicon glyphicon-send"></span> Kirim WA</button>
 				<button onclick="printContent('faktur')" type="button" class="btn btn-danger"><span class="glyphicon glyphicon-print"></span> Cetak</button>
+        <a class="btn btn-default hidden-print" href="{?=url()?}/uploads/radiologi/{$filename}.pdf" download>Simpan PDF</a>
 			</center>	
 		</del>
 		<!-- Modal -->

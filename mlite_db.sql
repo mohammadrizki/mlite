@@ -611,7 +611,7 @@ CREATE TABLE `detail_periksa_lab` (
   `tgl_periksa` date NOT NULL,
   `jam` time NOT NULL,
   `id_template` int NOT NULL,
-  `nilai` varchar(200) NOT NULL,
+  `nilai` text NOT NULL,
   `nilai_rujukan` varchar(30) NOT NULL,
   `keterangan` varchar(60) NOT NULL,
   `bagian_rs` double NOT NULL,
@@ -627,7 +627,7 @@ CREATE TABLE `detail_periksa_lab` (
   KEY `kd_jenis_prw` (`kd_jenis_prw`),
   KEY `tgl_periksa` (`tgl_periksa`),
   KEY `jam` (`jam`),
-  KEY `nilai` (`nilai`),
+  KEY `nilai` (`nilai`(191)),
   KEY `nilai_rujukan` (`nilai_rujukan`),
   KEY `keterangan` (`keterangan`),
   KEY `biaya_item` (`biaya_item`),
@@ -1183,7 +1183,11 @@ CREATE TABLE `jns_perawatan_lab` (
   `kd_pj` char(3) NOT NULL,
   `status` enum('0','1') NOT NULL,
   `kelas` enum('-','Rawat Jalan','Kelas 1','Kelas 2','Kelas 3','Kelas Utama','Kelas VIP','Kelas VVIP') NOT NULL,
-  `kategori` enum('PK','PA','MB') NOT NULL,
+  `kategori` varchar(32) NOT NULL DEFAULT 'PK',
+  `mode_pelaksana` varchar(12) NOT NULL DEFAULT 'internal',
+  `kode_lab_mitra` varchar(32) DEFAULT NULL,
+  `tipe_pemeriksaan` varchar(24) DEFAULT NULL,
+  `urutan_laporan` int DEFAULT NULL,
   PRIMARY KEY (`kd_jenis_prw`),
   KEY `kd_pj` (`kd_pj`),
   KEY `nm_perawatan` (`nm_perawatan`),
@@ -1200,7 +1204,7 @@ CREATE TABLE `jns_perawatan_lab` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 
-INSERT INTO `jns_perawatan_lab` VALUES ("LAB001","Pemeriksaan Darah","0","0","0","100000","0","0","0","100000","-","1","Kelas 1","PK");
+INSERT INTO `jns_perawatan_lab` (`kd_jenis_prw`,`nm_perawatan`,`bagian_rs`,`bhp`,`tarif_perujuk`,`tarif_tindakan_dokter`,`tarif_tindakan_petugas`,`kso`,`menejemen`,`total_byr`,`kd_pj`,`status`,`kelas`,`kategori`) VALUES ("LAB001","Pemeriksaan Darah","0","0","0","100000","0","0","0","100000","-","1","Kelas 1","PK");
 
 
 CREATE TABLE `jns_perawatan_radiologi` (
@@ -3992,6 +3996,9 @@ CREATE TABLE `pegawai` (
   `dankes` double NOT NULL,
   `photo` TEXT DEFAULT NULL,
   `no_ktp` varchar(20) NOT NULL,
+  `gol_darah` varchar(2) DEFAULT NULL,
+  `agama` varchar(12) DEFAULT NULL,
+  `stts_nikah` varchar(20) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `nik_2` (`nik`),
   KEY `departemen` (`departemen`),
@@ -4038,7 +4045,7 @@ CREATE TABLE `pegawai` (
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 
-INSERT INTO `pegawai` VALUES ("1","DR001","dr. Ataaka Muhammad","Pria","-","-","-","-","-","-","-","-","-","-","-","0","Barabai","2016-06-10","-","Barabai","2019-09-18","<1","-","-","-","AKTIF","0","0","0","2019-09-18","1","0","-","0");
+INSERT INTO `pegawai` VALUES ("1","DR001","dr. Ataaka Muhammad","Pria","-","-","-","-","-","-","-","-","-","-","-","0","Barabai","2016-06-10","-","Barabai","2019-09-18","<1","-","-","-","AKTIF","0","0","0","2019-09-18","1","0","-","0","A","Islam","MENIKAH");
 
 
 CREATE TABLE `pemeliharaan_inventaris` (
@@ -4697,9 +4704,14 @@ CREATE TABLE `periksa_lab` (
   `biaya` double NOT NULL,
   `kd_dokter` varchar(20) NOT NULL,
   `status` enum('Ralan','Ranap') DEFAULT NULL,
-  `kategori` enum('PA','PK','MB') NOT NULL,
+  `kategori` varchar(32) NOT NULL DEFAULT 'PK',
+  `mode_pelaksana` varchar(12) NOT NULL DEFAULT 'internal',
+  `kode_lab_mitra` varchar(32) DEFAULT NULL,
+  `nama_lab_mitra` varchar(100) DEFAULT NULL,
+  `noorder_lab` varchar(15) DEFAULT NULL,
   PRIMARY KEY (`no_rawat`,`kd_jenis_prw`,`tgl_periksa`,`jam`),
   KEY `nip` (`nip`),
+  KEY `idx_lab_rujukan` (`mode_pelaksana`,`tgl_periksa`,`kode_lab_mitra`),
   KEY `kd_jenis_prw` (`kd_jenis_prw`),
   KEY `kd_dokter` (`kd_dokter`),
   KEY `dokter_perujuk` (`dokter_perujuk`),
@@ -5565,5 +5577,45 @@ CREATE TABLE `utd_stok_darah` (
   CONSTRAINT `utd_stok_darah_ibfk_1` FOREIGN KEY (`kode_komponen`) REFERENCES `utd_komponen_darah` (`kode`) ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
+
+CREATE TABLE `mlite_lab_kategori` (
+  `kode` varchar(32) NOT NULL,
+  `nama` varchar(100) NOT NULL,
+  `aktif` int NOT NULL DEFAULT 1,
+  `pernah_dipakai` int NOT NULL DEFAULT 0,
+  PRIMARY KEY (`kode`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+INSERT INTO `mlite_lab_kategori` VALUES ("PK","Patologi Klinik","1","1"),("PA","Patologi Anatomi","1","0"),("MB","Mikrobiologi","1","0");
+
+CREATE TABLE `mlite_lab_parameter` (
+  `id_template` int NOT NULL,
+  `konfigurasi` text NOT NULL,
+  PRIMARY KEY (`id_template`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `mlite_lab_layout` (
+  `kd_jenis_prw` varchar(15) NOT NULL,
+  `blok` text NOT NULL,
+  PRIMARY KEY (`kd_jenis_prw`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `mlite_lab_final` (
+  `no_rawat` varchar(17) NOT NULL,
+  `kd_jenis_prw` varchar(15) NOT NULL,
+  `tgl_periksa` date NOT NULL,
+  `jam` time NOT NULL,
+  `laporan` longtext NOT NULL,
+  `waktu` datetime NOT NULL,
+  `pengguna` varchar(100) NOT NULL,
+  PRIMARY KEY (`no_rawat`,`kd_jenis_prw`,`tgl_periksa`,`jam`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `mlite_lab_mitra` (
+  `kode` varchar(32) NOT NULL,
+  `nama` varchar(100) NOT NULL,
+  `aktif` int NOT NULL DEFAULT 1,
+  PRIMARY KEY (`kode`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 SET foreign_key_checks = 1;

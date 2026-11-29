@@ -167,7 +167,7 @@ class Templates
         }
     }
 
-    public function draw($file, $last = false)
+    public function draw($file, $last = false, bool $electronic = false)
     {
         if (preg_match('#plugins(\/[^"]*\/)view\/([^"]*.'.pathinfo($file, PATHINFO_EXTENSION).')#', $file, $m)) {
             $themeFile = THEMES.'/'.$this->core->settings->get('settings.theme').$m[1].$m[2];
@@ -177,6 +177,9 @@ class Templates
         }
 
         $result = $this->execute($file);
+        if (is_string($result) && str_contains($result, '<!-- print-letterhead:')) {
+            $result = PrintLayout::render($result, $this->core->settings, $electronic);
+        }
         if (!$last) {
             return $result;
         } else {

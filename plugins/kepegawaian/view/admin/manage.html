@@ -1,21 +1,15 @@
-<div class="row">
-    <div class="col-md-12">
-        <ul class="modules" style="padding:0;margin:0;">
-            {loop: $sub_modules}
-            <li class="module">
-                <div class="panel panel-default">
-                    <a href="{?=isset_or($value.url)?}" class="panel-body text-center">
-                        <div class="panel-thumb">
-                            <i class="fa fa-{?=isset_or($value.icon)?}"></i>
-                            <div class="desc">
-                                {?=isset_or($value.desc)?}
-                            </div>
-                        </div>
-                        <h4><b>{?=isset_or($value.name)?}</b></h4>
-                    </a>
-                </div>
-            </li>
-            {/loop}
-        </ul>
-    </div>
-</div>
+<ul class="mlite-staff-menu tw:m-0 tw:grid tw:list-none tw:gap-4 tw:p-0 tw:sm:grid-cols-2 tw:xl:grid-cols-3">
+    {loop: $sub_modules}
+    <li>
+        <a href="{?=isset_or($value.url)?}" class="mlite-staff-menu-link tw:flex tw:h-full tw:items-start tw:gap-4 tw:rounded-xl tw:p-5">
+            <span class="mlite-staff-menu-icon tw:grid tw:size-10 tw:shrink-0 tw:place-items-center tw:rounded-lg">
+                <i class="fa fa-{?=isset_or($value.icon)?}" aria-hidden="true"></i>
+            </span>
+            <span>
+                <strong class="tw:block">{?=isset_or($value.name)?}</strong>
+                <span class="tw:mt-1 tw:block tw:text-slate-600">{?=isset_or($value.desc)?}</span>
+            </span>
+        </a>
+    </li>
+    {/loop}
+</ul>

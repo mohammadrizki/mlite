@@ -2918,4 +2918,13 @@ switch ($version) {
         $return = '6.4.2';
     }
 
+(require __DIR__ . '/migrations/pegawai-identitas.php')($this->core->db()->pdo());
+
+(require __DIR__ . '/migrations/laboratorium-hasil.php')($this->core->db()->pdo());
+
+(require __DIR__ . '/migrations/laboratorium-rujukan.php')($this->core->db()->pdo());
+(require __DIR__ . '/migrations/laboratorium-tipe.php')($this->core->db()->pdo());
+
+(require __DIR__ . '/migrations/laboratorium-urutan.php')($this->core->db()->pdo());
+
 return $return;

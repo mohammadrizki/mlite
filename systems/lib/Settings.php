@@ -69,4 +69,19 @@ class Settings
 
         return false;
     }
+
+    public function upsert(string $module, string $field, string $value): bool
+    {
+        $pdo = $this->core->db()->pdo();
+        $conflict = $pdo->getAttribute(\PDO::ATTR_DRIVER_NAME) === 'sqlite'
+            ? 'ON CONFLICT (module, field) DO UPDATE SET value = excluded.value'
+            : 'ON DUPLICATE KEY UPDATE value = VALUES(value)';
+        $statement = $pdo->prepare("INSERT INTO mlite_settings (module, field, value) VALUES (?, ?, ?) $conflict");
+        if (!$statement->execute([$module, $field, $value])) {
+            return false;
+        }
+
+        $this->cache[$module][$field] = $value;
+        return true;
+    }
 }

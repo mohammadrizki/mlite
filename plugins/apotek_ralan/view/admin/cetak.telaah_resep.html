@@ -1,15 +1,15 @@
 <div style="font-size:11px; color:#111; font-family:sans-serif;">
   <table style="width:100%; border-collapse:collapse;">
     <tr>
-      <td style="width:80px; vertical-align:top;">
+      <!-- print-letterhead:telaah_resep --><td style="width:80px; vertical-align:top;">
         <img width="70" src="{?=url()?}/{?=isset_or($settings.logo)?}">
-      </td>
+      </td><!-- /print-letterhead -->
       <td style="vertical-align:top;">
-        <div style="font-size:15px; font-weight:bold;">{?=isset_or($settings.nama_instansi)?}</div>
+        <!-- print-letterhead:telaah_resep --><div style="font-size:15px; font-weight:bold;">{?=isset_or($settings.nama_instansi)?}</div>
         <div>{?=isset_or($settings.alamat)?}</div>
         <div>Telp. {?=isset_or($settings.nomor_telepon)?} | Email: {?=isset_or($settings.email)?}</div>
         <div>{?=isset_or($settings.kota)?} - {?=isset_or($settings.propinsi)?}</div>
-        <div style="font-size:16px; font-weight:bold; margin-top:4px;">LEMBAR TELAAH RESEP</div>
+        <!-- /print-letterhead --><div style="font-size:16px; font-weight:bold; margin-top:4px;">LEMBAR TELAAH RESEP</div>
       </td>
     </tr>
   </table>

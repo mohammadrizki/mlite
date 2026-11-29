@@ -1,5 +1,5 @@
 <!DOCTYPE HTML>
-<html>
+<html lang="id">
 <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
@@ -7,9 +7,7 @@
     <meta name="robots" content="noindex">
     <title>{$mlite.nama_instansi}</title>
     <link rel="icon" href="{?=url()?}/{$mlite.logo}" type="image/x-icon">
-    <link href="{$mlite.path}/assets/css/{$mlite.theme_admin}.min.css?v={$mlite.version}" rel="stylesheet">
-    <link href="{?= url(THEMES.'/admin/css/style.css?v='.$mlite.version) ?}" rel="stylesheet">
-    <link href="{$mlite.path}/assets/css/font-awesome.css?v={$mlite.version}" rel="stylesheet">
+    <link href="{?=url(THEMES.'/admin/dist/theme.css?v=2')?}" rel="stylesheet">
     <!-- PWA Support -->
     <link rel="manifest" href="{$mlite.path}/manifest.json" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -20,7 +18,6 @@
     <meta name="msapplication-navbutton-color" content="#222" />
     <meta name="apple-mobile-web-app-status-bar-style" content="green-translucent" />
     <meta name="msapplication-starturl" content="{$mlite.path}" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
     <link rel="icon" sizes="128x128" href="{$mlite.path}/assets/images/icon-128x128.png" />
     <link rel="apple-touch-icon" sizes="128x128" href="{$mlite.path}/assets/images/icon-128x128.png" />
     <link rel="icon" sizes="192x192" href="{$mlite.path}/assets/images/icon-192x192.png" />
@@ -32,87 +29,54 @@
     <link rel="icon" sizes="512x512" href="{$mlite.path}/assets/images/icon-512x512.png" />
     <link rel="apple-touch-icon" sizes="512x512" href="{$mlite.path}/assets/images/icon-512x512.png" />
     <!-- End PWA Support -->
-    <script src="{$mlite.path}/assets/jscripts/jquery.min.js?v={$mlite.version}"></script>
-    <script src="{?=url(THEMES.'/admin/js/kalypto.min.js?v='.$mlite.version) ?}"></script>
-    <style>
-    body {
-        position: absolute;
-        top: 0; bottom: 0; left: 0; right: 0;
-        height: 100%;
-    }
-    body:before {
-        content: "";
-        position: absolute;
-        background: url('{?=url()?}/{$mlite.wallpaper}');
-        background-size: cover;
-        z-index: -1; /* Keep the background behind the content */
-        height: 20%; width: 20%; /* Using Glen Maddern's trick /via @mente */
-
-        /* don't forget to use the prefixes you need */
-        transform: scale(5);
-        transform-origin: top left;
-        filter: blur(2px);
-    }
-    </style>
 </head>
 
-<body>
-
-	<section id="login">
-        <div class="panel panel-default">
-            <div class="panel-heading">
-                <img src="{?=url()?}/{$mlite.logo}" alt="logo"> <h2>m<span>LITE</span></h2>
-            </div>
-            <div class="panel-body">
-        		<form action="{$_SERVER['REQUEST_URI']}" method="POST">
-                {if: isset($_SESSION['mlite_otp_pending'])}
-                    <h4 class="text-center" style="margin-bottom:20px;">Verifikasi WhatsApp OTP</h4>
-                    <div class="form-group">
-                        <div class="input-group">
-                            <div class="input-group-addon"><i class="fa fa-key"></i></div>
-                            <input type="text" name="otp_code" class="form-control" placeholder="6-digit Kode OTP" pattern="\d{6}" title="Masukkan 6 digit angka OTP" required autocomplete="off" />
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <button type="submit" name="verify_otp" class="btn btn-primary btn-block">Verifikasi OTP</button>
-                        <a href="{?=url([ADMIN])?}?cancel_otp=1" class="btn btn-default btn-block" style="margin-top:10px;">Batal (Login Ulang)</a>
-                    </div>
-                {else}
-                  	<div class="form-group">
-                        <div class="input-group">
-                            <div class="input-group-addon"><i class="fa fa-user"></i></div>
-                            <input type="text" name="username" class="form-control" placeholder="Nama Pengguna" required />
-                        </div>
-                  	</div>
-                  	<div class="form-group">
-                        <div class="input-group">
-                            <div class="input-group-addon"><i class="fa fa-lock"></i></div>
-                            <input type="password" name="password" class="form-control" placeholder="Password" required />
-                        </div>
-                  	</div>
-                    <div class="form-group">
-                        <label class="remember-me pull-left">
-                            <input type="checkbox" name="remember_me" />
-                            Ingat saya
-                        </label>
-                        <button type="submit" name="login" class="btn btn-primary pull-right">Sign In</button>
-                    </div>
-                    </div>
-                {/if}
-        		</form>
-            </div>
+<body class="mlite-login">
+    <main class="tw:grid tw:min-h-dvh tw:lg:grid-cols-2">
+        <div aria-hidden="true" class="mlite-login-image tw:relative tw:hidden tw:lg:block">
+            <img src="{?=url()?}/{$mlite.wallpaper}" alt="" class="tw:absolute tw:inset-0 tw:size-full tw:object-cover">
         </div>
-		{if: $mlite.notify}
-		<div id="notify" class="alert-{$mlite.notify.type} animated shake">{$mlite.notify.text}</div>
-		{/if}
-	</section>
-
-  <footer class="visible-lg visible-md bg-primary" style="padding-bottom:30px;z-index:1000;">
-    <p class="pull-right">
-      Made with <i class="fa fa-heart text-danger"></i> by <a href="https://basoro.id/" target="_blank"><b>drg. F. Basoro</b>.</a>
-      {$mlite.powered}.
-    </p>
-  </footer>
+        <div class="tw:flex tw:items-center tw:justify-center tw:px-5 tw:py-12">
+            <section aria-labelledby="login-title" class="mlite-login-card tw:w-full tw:max-w-md tw:rounded-3xl tw:bg-white tw:p-6 tw:sm:p-10">
+                <div class="tw:mb-8 tw:flex tw:items-center tw:gap-3">
+                    <img src="{?=url()?}/{$mlite.logo}" alt="" class="tw:size-12 tw:object-contain">
+                    <div>
+                        <b class="tw:block tw:text-xl">mLITE</b>
+                        <span class="tw:text-sm tw:text-slate-600">{$mlite.nama_instansi}</span>
+                    </div>
+                </div>
+                {if: $mlite.notify}
+                <div id="notify" role="alert" class="mlite-login-notice alert-{$mlite.notify.type}">{$mlite.notify.text}</div>
+                {/if}
+                <form action="{$_SERVER['REQUEST_URI']}" method="POST" class="tw:grid tw:gap-4">
+                    {if: isset($_SESSION['mlite_otp_pending'])}
+                    <h1 id="login-title" class="mlite-login-title">Verifikasi WhatsApp OTP</h1>
+                    <label for="otp-code">Kode OTP</label>
+                    <input id="otp-code" type="text" name="otp_code" inputmode="numeric" class="mlite-login-input" pattern="\d{6}" maxlength="6" title="Masukkan 6 digit angka OTP" required autocomplete="one-time-code">
+                    <button type="submit" name="verify_otp" class="mlite-login-submit">Verifikasi OTP</button>
+                    <a href="{?=url([ADMIN])?}?cancel_otp=1" class="mlite-login-cancel">Batal dan masuk ulang</a>
+                    {else}
+                    <h1 id="login-title" class="mlite-login-title">Masuk</h1>
+                    <div>
+                        <label for="login-username">Nama pengguna</label>
+                        <input id="login-username" type="text" name="username" autocomplete="username" class="mlite-login-input" required>
+                    </div>
+                    <div>
+                        <label for="login-password">Kata sandi</label>
+                        <input id="login-password" type="password" name="password" autocomplete="current-password" class="mlite-login-input" required>
+                    </div>
+                    <label class="tw:flex tw:items-center tw:gap-2">
+                        <input type="checkbox" name="remember_me"> Ingat saya
+                    </label>
+                    <button type="submit" name="login" class="mlite-login-submit">Masuk</button>
+                    {/if}
+                </form>
+                <div class="tw:mt-8 tw:border-t tw:border-solid tw:border-slate-200 tw:pt-4 tw:text-xs tw:text-slate-600">
+                    <a href="https://basoro.id/" target="_blank" rel="noopener">drg. F. Basoro</a> · {$mlite.powered}
+                </div>
+            </section>
+        </div>
+    </main>
 
   <!-- PWA Support -->
   <script>
@@ -131,8 +95,5 @@
   </script>
   <!-- End PWA Support -->
 
-  <script>
-  $(':checkbox').kalypto();
-  </script>
 </body>
 </html>

@@ -178,6 +178,8 @@ class Admin extends AdminModule
             'Perawatan Ralan' => 'jnsperawatan',
             'Perawatan Ranap' => 'jnsperawataninap',
             'Perawatan Laboratorium' => 'jnsperawatanlab',
+            'Kategori Layanan Laboratorium' => 'kategorilab',
+            'Template Laporan Laboratorium' => 'laporanlab',
             'Perawatan Radiologi' => 'jnsperawatanradiologi',
             'Bahasa' => 'bahasa',
             'Propinsi' => 'propinsi',
@@ -482,6 +484,8 @@ class Admin extends AdminModule
         ['name' => 'Perawatan Rawat Jalan', 'url' => url([ADMIN, 'master', 'jnsperawatan']), 'icon' => 'cubes', 'desc' => 'Master jenis perawatan rawat jalan'],
         ['name' => 'Perawatan Rawat Inap', 'url' => url([ADMIN, 'master', 'jnsperawataninap']), 'icon' => 'cubes', 'desc' => 'Master jenis perawatan rawat inap'],
         ['name' => 'Perawatan Laboratorium', 'url' => url([ADMIN, 'master', 'jnsperawatanlab']), 'icon' => 'cubes', 'desc' => 'Master jenis perawatan laboratorium'],
+        ['name' => 'Kategori Layanan Laboratorium', 'url' => url([ADMIN, 'master', 'kategorilab']), 'icon' => 'list', 'desc' => 'Kelola kategori layanan laboratorium'],
+        ['name' => 'Template Laporan Laboratorium', 'url' => url([ADMIN, 'master', 'laporanlab']), 'icon' => 'file-text-o', 'desc' => 'Atur jenis hasil, nilai rujukan, dan urutan laporan'],
         ['name' => 'Perawatan Radiologi', 'url' => url([ADMIN, 'master', 'jnsperawatanradiologi']), 'icon' => 'cubes', 'desc' => 'Master jenis perawatan radiologi'],
         ['name' => 'Bahasa', 'url' => url([ADMIN, 'master', 'bahasa']), 'icon' => 'cubes', 'desc' => 'Master bahasa'],
         ['name' => 'Propinsi', 'url' => url([ADMIN, 'master', 'propinsi']), 'icon' => 'cubes', 'desc' => 'Master propinsi'],
@@ -587,7 +591,7 @@ class Admin extends AdminModule
     public function anyPetugasForm()
     {
         $return = $this->petugas->anyForm();
-        echo $this->draw('petugas.form.html', ['petugas' => $return]);
+        echo $this->draw('petugas.form.html', ['petugas' => htmlspecialchars_array($return)]);
         exit();
     }
 
@@ -600,13 +604,15 @@ class Admin extends AdminModule
 
     public function postPetugasSave()
     {
-      $this->petugas->postSave();
+      header('Content-Type: application/json; charset=utf-8');
+      echo json_encode($this->petugas->postSave());
       exit();
     }
 
     public function postPetugasHapus()
     {
-      $this->petugas->postHapus();
+      header('Content-Type: application/json; charset=utf-8');
+      echo json_encode($this->petugas->postHapus());
       exit();
     }
 
@@ -953,6 +959,583 @@ class Admin extends AdminModule
     }
     /* End JnsPerawatanInap Section */
 
+    private function labConfiguration(string $permission): \Systems\Lib\LabResults
+    {
+        if (!$this->core->checkPermission($this->core->getUserInfo('username'), $permission, 'master')) {
+            http_response_code(403);
+            exit('Anda tidak memiliki izin mengelola master laboratorium.');
+        }
+        return new \Systems\Lib\LabResults($this->db()->pdo());
+    }
+
+    public function getKategoriLab()
+    {
+        $lab = $this->labConfiguration('can_read');
+        $_SESSION['lab_master_token'] ??= bin2hex(random_bytes(32));
+        return $this->draw('lab.categories.html', [
+            'categories' => $this->tpl->noParse_array(htmlspecialchars_array($lab->rows('SELECT * FROM mlite_lab_kategori ORDER BY kode'))),
+            'csrf' => $_SESSION['lab_master_token'],
+        ]);
+    }
+
+    private function checkLabMasterToken(): void
+    {
+        $token = $_POST['csrf'] ?? null;
+        if (!is_string($token) || empty($_SESSION['lab_master_token']) || !hash_equals($_SESSION['lab_master_token'], $token)) {
+            http_response_code(403);
+            exit('Sesi formulir berakhir. Muat kembali halaman.');
+        }
+    }
+
+    public function postKategoriLabSave()
+    {
+        $action = $_POST['operation'] ?? '';
+        $lab = $this->labConfiguration(match ($action) {
+            'add' => 'can_create', 'delete' => 'can_delete', default => 'can_update',
+        });
+        $this->checkLabMasterToken();
+        $code = strtoupper(trim((string) ($_POST['code'] ?? '')));
+        $name = trim((string) ($_POST['name'] ?? ''));
+        $pdo = $this->db()->pdo();
+        try {
+            if (!preg_match('/^[A-Z0-9][A-Z0-9_-]{0,31}$/D', $code)) {
+                throw new \InvalidArgumentException('Isi kode kategori dengan huruf, angka, tanda hubung, atau garis bawah.');
+            }
+            $pdo->beginTransaction();
+            $lock = $pdo->getAttribute(\PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
+            $category = $lab->first('SELECT kode, pernah_dipakai FROM mlite_lab_kategori WHERE kode = ?' . $lock, [$code]);
+            if ($action !== 'add' && !$category) {
+                throw new \InvalidArgumentException('Kategori tidak ditemukan. Muat ulang daftar.');
+            }
+            if ($action === 'delete') {
+                if ((int) $category['pernah_dipakai'] === 1
+                    || $lab->first('SELECT kategori FROM jns_perawatan_lab WHERE kategori = ? LIMIT 1', [$code])
+                    || $lab->first('SELECT kategori FROM periksa_lab WHERE kategori = ? LIMIT 1', [$code])) {
+                    throw new \InvalidArgumentException('Kategori sudah digunakan. Nonaktifkan kategori untuk menyembunyikannya dari pilihan baru.');
+                }
+                $lab->write('DELETE FROM mlite_lab_kategori WHERE kode = ?', [$code]);
+            } else {
+                if ($name === '' || mb_strlen($name) > 100) {
+                    throw new \InvalidArgumentException('Isi nama kategori, maksimal 100 karakter.');
+                }
+                if ($action === 'add') {
+                    if ($category) {
+                        throw new \InvalidArgumentException('Kode kategori sudah digunakan.');
+                    }
+                    $lab->write('INSERT INTO mlite_lab_kategori (kode, nama, aktif) VALUES (?, ?, 1)', [$code, $name]);
+                } else {
+                    $lab->write('UPDATE mlite_lab_kategori SET nama = ?, aktif = ? WHERE kode = ?',
+                        [$name, ($_POST['active'] ?? '') === '1' ? 1 : 0, $code]);
+                }
+            }
+            $pdo->commit();
+            $this->notify('success', $action === 'delete' ? 'Kategori dihapus.' : 'Kategori disimpan.');
+        } catch (\Exception $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            if ($e instanceof \InvalidArgumentException) {
+                $this->notify('failure', $e->getMessage());
+            } else {
+                error_log('Gagal mengelola kategori lab (kode ' . $e->getCode() . ')');
+                $this->notify('failure', 'Kategori belum berubah. Muat ulang daftar lalu coba lagi.');
+            }
+        }
+        redirect(url([ADMIN, 'master', 'kategorilab']));
+    }
+
+    public function getCariLoincLab()
+    {
+        $lab = $this->labConfiguration('can_read');
+        $term = is_string($_GET['q'] ?? null) ? mb_substr(trim($_GET['q']), 0, 100) : '';
+        $pattern = strtr($term, ['!' => '!!', '%' => '!%', '_' => '!_']);
+        $prefix = $pattern . '%';
+        $contains = '%' . $pattern . '%';
+        $rows = mb_strlen($term) >= 2 ? $lab->rows("SELECT Code, Display, NamaPemeriksaan, Spesimen, System, Method FROM mlite_loinc_lab
+            WHERE Code LIKE ? ESCAPE '!' OR Display LIKE ? ESCAPE '!' OR NamaPemeriksaan LIKE ? ESCAPE '!'
+            ORDER BY CASE WHEN Code = ? THEN 0 WHEN Code LIKE ? ESCAPE '!' THEN 1
+                WHEN NamaPemeriksaan LIKE ? ESCAPE '!' THEN 2 ELSE 3 END, Code
+            LIMIT 20", [$prefix, $contains, $contains, $term, $prefix, $prefix]) : [];
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode($lab->withSpecimenCandidates($rows));
+        exit;
+    }
+
+    public function postLabMitraSave()
+    {
+        $operation = $_POST['operation'] ?? '';
+        $lab = $this->labConfiguration($operation === 'add' ? 'can_create' : 'can_update');
+        $this->checkLabMasterToken();
+        $code = strtoupper(trim((string) ($_POST['partner_code'] ?? '')));
+        $name = trim((string) ($_POST['partner_name'] ?? ''));
+        try {
+            if (!preg_match('/^[A-Z0-9][A-Z0-9_-]{0,31}$/D', $code) || $name === '' || mb_strlen($name) > 100) {
+                throw new \InvalidArgumentException('Isi kode mitra dan nama laboratorium yang valid.');
+            }
+            $partner = $lab->first('SELECT kode FROM mlite_lab_mitra WHERE kode = ?', [$code]);
+            if ($operation === 'add') {
+                if ($partner) throw new \InvalidArgumentException('Kode mitra sudah digunakan.');
+                $lab->write('INSERT INTO mlite_lab_mitra (kode, nama) VALUES (?, ?)', [$code, $name]);
+            } elseif ($operation === 'edit' && $partner) {
+                $lab->write('UPDATE mlite_lab_mitra SET nama = ?, aktif = ? WHERE kode = ?',
+                    [$name, ($_POST['partner_active'] ?? '') === '1' ? 1 : 0, $code]);
+            } else {
+                throw new \InvalidArgumentException('Mitra tidak ditemukan. Buka kembali daftar.');
+            }
+            $this->notify('success', 'Laboratorium mitra disimpan.');
+        } catch (\InvalidArgumentException $e) {
+            $this->notify('failure', $e->getMessage());
+        } catch (\Exception $e) {
+            $this->notify('failure', 'Data mitra belum tersimpan. Muat ulang daftar sebelum mencoba kembali.');
+        }
+        $query = ['tindakan' => (string) ($_POST['code'] ?? '')];
+        foreach (['kategori', 'kelas'] as $filter) {
+            if (is_string($_POST[$filter] ?? null) && $_POST[$filter] !== '') {
+                $query[$filter] = $_POST[$filter];
+            }
+        }
+        redirect(url([ADMIN, 'master', 'laporanlab']) . '&' . http_build_query($query));
+    }
+
+    private function labTariff($value): string
+    {
+        if (!is_scalar($value) || !preg_match('/^\d+(?:[.,]\d{1,2})?$/D', trim((string) $value))) {
+            throw new \InvalidArgumentException('Isi tarif dengan angka nol atau lebih, maksimal dua angka desimal.');
+        }
+        $tariff = str_replace(',', '.', trim((string) $value));
+        if (!is_finite((float) $tariff)) {
+            throw new \InvalidArgumentException('Nilai tarif terlalu besar.');
+        }
+        return $tariff;
+    }
+
+    public function getLaporanLab()
+    {
+        $lab = $this->labConfiguration('can_read');
+        $_SESSION['lab_master_token'] ??= bin2hex(random_bytes(32));
+        $treatments = $lab->treatmentOrder();
+        $categories = $lab->rows('SELECT kode, nama, aktif FROM mlite_lab_kategori ORDER BY nama, kode');
+        $classes = \Systems\Lib\LabResults::EXAM_CLASSES;
+        $category = $_GET['kategori'] ?? '';
+        $class = $_GET['kelas'] ?? '';
+        $filters = [
+            'kategori' => in_array($category, array_column($categories, 'kode'), true) ? $category : '',
+            'kelas' => in_array($class, $classes, true) ? $class : '',
+        ];
+        $matching = array_values(array_filter($treatments, static fn ($row) =>
+            ($filters['kategori'] === '' || $row['kategori'] === $filters['kategori']) &&
+            ($filters['kelas'] === '' || $row['kelas'] === $filters['kelas'])));
+        $requestedCode = $_GET['tindakan'] ?? null;
+        $code = is_string($requestedCode) && in_array($requestedCode, array_column($matching, 'kd_jenis_prw'), true)
+            ? $requestedCode : ($matching[0]['kd_jenis_prw'] ?? '');
+        $tariffFields = implode(', ', array_keys(\Systems\Lib\LabResults::PARAMETER_TARIFFS));
+        $parameters = $lab->rows("SELECT id_template, Pemeriksaan, satuan, urut, $tariffFields
+            FROM template_laboratorium WHERE kd_jenis_prw = ?
+            ORDER BY CASE WHEN urut IS NULL THEN 1 ELSE 0 END, urut, id_template", [$code]);
+        $configs = [];
+        foreach ($parameters as &$row) {
+            $configs[$row['id_template']] = $lab->parameter($row['id_template']);
+            $row['mappings'] = $lab->parameterCommercial($row['id_template']);
+        }
+        unset($row);
+        $treatment = $lab->first('SELECT j.*, p.png_jawab FROM jns_perawatan_lab j
+            LEFT JOIN penjab p ON p.kd_pj = j.kd_pj WHERE j.kd_jenis_prw = ?', [$code]);
+        $treatment['kategori_nama'] = $lab->first('SELECT nama FROM mlite_lab_kategori WHERE kode = ?', [$treatment['kategori'] ?? ''])['nama'] ?? ($treatment['kategori'] ?? '');
+        $partners = $lab->partners();
+        $data = json_encode([
+            'parameters' => $parameters, 'configs' => $configs, 'treatment' => $treatment, 'partners' => $partners,
+            'tariffFields' => \Systems\Lib\LabResults::PARAMETER_TARIFFS,
+            'panelTariffFields' => \Systems\Lib\LabResults::PANEL_TARIFFS,
+            'examTypes' => \Systems\Lib\LabResults::EXAM_TYPES,
+            'treatments' => $treatments,
+            'categories' => array_values(array_filter($categories, static fn ($row) => (int) $row['aktif'] === 1)),
+            'filters' => $filters,
+            'payers' => $lab->rows('SELECT kd_pj, png_jawab FROM penjab ORDER BY png_jawab, kd_pj'),
+            'classes' => $classes,
+        ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
+        return $this->draw('lab.report-builder.html', [
+            'partners' => $this->tpl->noParse_array(htmlspecialchars_array($partners)),
+            'can_add_treatment' => $this->core->checkPermission($this->core->getUserInfo('username'), 'can_create', 'master'),
+            'catalog_ready' => (bool) $lab->first('SELECT Code FROM mlite_loinc_lab LIMIT 1'),
+            'snomed_ready' => (bool) $lab->first('SELECT kode FROM mlite_snomed LIMIT 1'),
+            'filter_categories' => $this->tpl->noParse_array(htmlspecialchars_array($categories)),
+            'filter_classes' => $classes,
+            'filters' => $this->tpl->noParse_array(htmlspecialchars_array($filters)),
+            'has_treatments' => (bool) $treatments,
+            'selected' => htmlspecialchars($code, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+            'config_data' => base64_encode($data),
+            'csrf' => $_SESSION['lab_master_token'],
+            'token' => $_SESSION['token'] ?? '',
+        ]);
+    }
+
+    private function addLabExamination(\Systems\Lib\LabResults $lab, array $data): array
+    {
+        $name = $lab->examinationName($data['name'] ?? null);
+        $code = is_string($data['code'] ?? null) ? strtoupper(trim($data['code'])) : '';
+        if (!preg_match('/^[A-Z0-9_-]{1,15}$/D', $code)) {
+            throw new \InvalidArgumentException('Isi kode tindakan sampai 15 karakter. Gunakan huruf, angka, garis bawah, atau tanda hubung.');
+        }
+        $type = $data['type'] ?? null;
+        $position = \Systems\Lib\LabResults::validatePosition($data['report_order'] ?? null);
+        $category = $data['category'] ?? null;
+        $payer = $data['payer'] ?? null;
+        $class = $data['class'] ?? null;
+        if (!is_string($type) || !isset(\Systems\Lib\LabResults::EXAM_TYPES[$type]) ||
+            !is_string($category) || !is_string($payer) || !in_array($class, \Systems\Lib\LabResults::EXAM_CLASSES, true)) {
+            throw new \InvalidArgumentException('Pilih tipe, kategori, penjamin, dan kelas pemeriksaan.');
+        }
+
+        $pdo = $this->db()->pdo();
+        $pdo->beginTransaction();
+        try {
+            $lock = $pdo->getAttribute(\PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
+            if (!$lab->first('SELECT kode FROM mlite_lab_kategori WHERE kode = ? AND aktif = 1' . $lock, [$category]) ||
+                !$lab->first('SELECT kd_pj FROM penjab WHERE kd_pj = ?', [$payer])) {
+                throw new \InvalidArgumentException('Pilih kategori aktif dan penjamin yang tersedia.');
+            }
+            if ($lab->first('SELECT kd_jenis_prw FROM jns_perawatan_lab WHERE kd_jenis_prw = ?' . $lock, [$code])) {
+                throw new \InvalidArgumentException('Kode tindakan sudah dipakai. Gunakan kode lain.');
+            }
+            $lab->write("INSERT INTO jns_perawatan_lab
+                (kd_jenis_prw, nm_perawatan, bagian_rs, bhp, tarif_perujuk, tarif_tindakan_dokter, tarif_tindakan_petugas, kso, menejemen,
+                 total_byr, kd_pj, status, kelas, kategori, tipe_pemeriksaan, urutan_laporan)
+                VALUES (?, ?, 0, 0, 0, 0, 0, 0, 0, 0, ?, '1', ?, ?, ?, ?)", [$code, $name, $payer, $class, $category, $type, $position]);
+            if ($type === 'single') {
+                $lab->insertReportParameter($code, $name, '', 0, 1);
+            }
+            $lab->write('UPDATE mlite_lab_kategori SET pernah_dipakai = 1 WHERE kode = ?', [$category]);
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
+        return ['code' => $code, 'message' => 'Tindakan baru disimpan.'];
+    }
+
+    private function saveLabTreatment(\Systems\Lib\LabResults $lab, string $code, array $current, array $data,
+        ?string $name, ?string $type, ?int $position): array
+    {
+        $category = array_key_exists('kategori', $data) ? $data['kategori'] : $current['kategori'];
+        $class = array_key_exists('kelas', $data) ? $data['kelas'] : $current['kelas'];
+        if (!is_string($category) || !in_array($class, \Systems\Lib\LabResults::EXAM_CLASSES, true)) {
+            throw new \InvalidArgumentException('Pilih kategori layanan dan kelas yang tersedia.');
+        }
+        $pdo = $this->db()->pdo();
+        $lock = $category !== $current['kategori'] && $pdo->getAttribute(\PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
+        $categoryInfo = $lab->first('SELECT nama, aktif FROM mlite_lab_kategori WHERE kode = ?' . $lock, [$category]);
+        if ($category !== $current['kategori']) {
+            if (!(int) ($categoryInfo['aktif'] ?? 0)) {
+                throw new \InvalidArgumentException('Pilih kategori layanan yang aktif.');
+            }
+            $lab->write('UPDATE mlite_lab_kategori SET pernah_dipakai = 1 WHERE kode = ?', [$category]);
+        }
+        $lab->write('UPDATE jns_perawatan_lab SET nm_perawatan = ?, tipe_pemeriksaan = ?, urutan_laporan = ?, kategori = ?, kelas = ?
+            WHERE kd_jenis_prw = ?', [$name, $type, $position, $category, $class, $code]);
+        return [
+            'nm_perawatan' => $name, 'tipe_pemeriksaan' => $type, 'urutan_laporan' => $position,
+            'kategori' => $category, 'kategori_nama' => $categoryInfo['nama'] ?? $category, 'kelas' => $class,
+        ];
+    }
+
+    private function saveLabOrder(\Systems\Lib\LabResults $lab, string $mode, string $code, $ids): void
+    {
+        if (!is_array($ids) || !array_is_list($ids) || !$ids) {
+            throw new \InvalidArgumentException('Urutan tidak terbaca. Muat ulang halaman.');
+        }
+        foreach ($ids as $id) {
+            if (!is_string($id) && !is_int($id)) {
+                throw new \InvalidArgumentException('Urutan tidak terbaca. Muat ulang halaman.');
+            }
+        }
+        $ids = array_map('strval', $ids);
+        $pdo = $this->db()->pdo();
+        $pdo->beginTransaction();
+        try {
+            $lock = $pdo->getAttribute(\PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
+            $parents = $mode === 'exam-reorder';
+            if ($parents) {
+                $keys = array_column($lab->treatmentOrder($lock), 'kd_jenis_prw');
+            } else {
+                $type = $lab->lockTreatment($code)['tipe_pemeriksaan'];
+                if (!in_array($type, ['panel', 'panel_item'], true)) {
+                    throw new \InvalidArgumentException('Urutan anak dapat diubah pada panel.');
+                }
+                $keys = array_column($lab->rows('SELECT id_template FROM template_laboratorium WHERE kd_jenis_prw = ?' . $lock, [$code]), 'id_template');
+            }
+            $expected = array_map('strval', $keys);
+            $submitted = $ids;
+            sort($expected, SORT_STRING);
+            sort($submitted, SORT_STRING);
+            if ($expected !== $submitted) {
+                throw new \InvalidArgumentException('Daftar berubah. Muat ulang sebelum mengatur urutan.');
+            }
+            foreach ($ids as $index => $id) {
+                if ($parents) {
+                    $lab->write('UPDATE jns_perawatan_lab SET urutan_laporan = ? WHERE kd_jenis_prw = ?', [$index + 1, $id]);
+                } else {
+                    $lab->write('UPDATE template_laboratorium SET urut = ? WHERE kd_jenis_prw = ? AND id_template = ?', [$index + 1, $code, $id]);
+                }
+            }
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
+    }
+
+    public function postLaporanLabSave()
+    {
+        $mode = $_POST['mode'] ?? '';
+        $lab = $this->labConfiguration(match ($mode) {
+            'parameter-add', 'exam-add' => 'can_create',
+            'parameter-delete', 'parameter-remove' => 'can_delete',
+            default => 'can_update',
+        });
+        $this->checkLabMasterToken();
+        header('Content-Type: application/json; charset=utf-8');
+        try {
+            $code = (string) ($_POST['code'] ?? '');
+            $data = json_decode((string) ($_POST['configuration'] ?? ''), true, 512, JSON_THROW_ON_ERROR);
+            if (!is_array($data)) {
+                throw new \InvalidArgumentException('Pengaturan tidak terbaca. Muat ulang halaman.');
+            }
+            if ($mode === 'exam-add') {
+                echo json_encode(['status' => 'success'] + $this->addLabExamination($lab, $data));
+                exit;
+            }
+            if (in_array($mode, ['exam-reorder', 'parameter-reorder'], true)) {
+                $this->saveLabOrder($lab, $mode, $code, $data['ids'] ?? null);
+                echo json_encode(['status' => 'success', 'message' => 'Urutan disimpan.']);
+                exit;
+            }
+            if (!$lab->first('SELECT kd_jenis_prw FROM jns_perawatan_lab WHERE kd_jenis_prw = ?', [$code])) {
+                throw new \InvalidArgumentException('Pilih tindakan laboratorium.');
+            }
+            $rows = $lab->rows('SELECT id_template FROM template_laboratorium WHERE kd_jenis_prw = ?', [$code]);
+            $ids = array_map('intval', array_column($rows, 'id_template'));
+            if (in_array($mode, ['exam-type', 'parameter-remove'], true)) {
+                $pdo = $this->db()->pdo();
+                $pdo->beginTransaction();
+                try {
+                    $current = $lab->lockTreatment($code);
+                    $lock = $pdo->getAttribute(\PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
+                    $currentRows = $lab->rows('SELECT id_template FROM template_laboratorium WHERE kd_jenis_prw = ?' . $lock, [$code]);
+                    if ($mode === 'exam-type') {
+                        $type = $data['type'] ?? '';
+                        if (!is_string($type) || ($type === '' ? !empty($current['tipe_pemeriksaan']) : !isset(\Systems\Lib\LabResults::EXAM_TYPES[$type]))) {
+                            throw new \InvalidArgumentException('Pilih tipe pemeriksaan.');
+                        }
+                        $name = array_key_exists('name', $data) ? $lab->examinationName($data['name']) : $current['nm_perawatan'];
+                        $position = array_key_exists('report_order', $data)
+                            ? \Systems\Lib\LabResults::validatePosition($data['report_order']) : $current['urutan_laporan'];
+                        $response = ['type' => $type, 'name' => $name, 'report_order' => $position, 'message' => 'Tindakan disimpan.'];
+                        if ($type === 'single') {
+                            $id = (int) ($currentRows[0]['id_template'] ?? 0);
+                            if (!$id) {
+                                $id = $lab->insertReportParameter($code, $lab->examinationName($name), '', 0, 1);
+                            } else {
+                                $lab->assertExamParameterCount($type, count($currentRows));
+                                $lab->write('UPDATE template_laboratorium SET Pemeriksaan = ? WHERE id_template = ?', [$name, $id]);
+                            }
+                            $response['parameter'] = $lab->reportParameter($id);
+                            $response['configuration'] = $lab->parameter($id);
+                        }
+                        $response['treatment'] = $this->saveLabTreatment($lab, $code, $current, $data, $name, $type ?: null, $position);
+                    } else {
+                        $id = (int) ($_POST['id'] ?? 0);
+                        if (!in_array($id, array_map('intval', array_column($currentRows, 'id_template')), true)) {
+                            throw new \InvalidArgumentException('Parameter tidak tersedia pada tindakan ini.');
+                        }
+                        $lab->assertExamParameterCount($current['tipe_pemeriksaan'] ?? '', count($currentRows) - 1);
+                        foreach (['detail_periksa_lab', 'permintaan_detail_permintaan_lab'] as $table) {
+                            if ($lab->first("SELECT id_template FROM $table WHERE id_template = ? LIMIT 1", [$id])) {
+                                throw new \InvalidArgumentException('Parameter sudah dipakai dalam permintaan atau hasil pemeriksaan.');
+                            }
+                        }
+                        foreach (['mlite_lab_parameter', 'mlite_satu_sehat_mapping_lab', 'mlite_bpjs_emr_mapping_lab', 'template_laboratorium'] as $table) {
+                            $lab->write("DELETE FROM $table WHERE id_template = ?", [$id]);
+                        }
+                        $response = ['message' => 'Parameter dihapus.'];
+                    }
+                    $pdo->commit();
+                } catch (\Throwable $e) {
+                    $pdo->rollBack();
+                    throw $e;
+                }
+                echo json_encode(['status' => 'success'] + $response);
+                exit;
+            }
+            if ($mode === 'panel-tariff') {
+                $fields = array_keys(\Systems\Lib\LabResults::PANEL_TARIFFS);
+                $values = array_map(fn ($field) => $this->labTariff($data[$field] ?? ''), $fields);
+                $assignments = implode(' = ?, ', $fields) . ' = ?';
+                $lab->write("UPDATE jns_perawatan_lab SET $assignments WHERE kd_jenis_prw = ?", [...$values, $code]);
+                echo json_encode(['status' => 'success', 'message' => 'Rincian tarif tindakan disimpan.',
+                    'treatment' => array_combine($fields, $values)]);
+                exit;
+            }
+            if ($mode === 'parameter-tariff') {
+                $id = (int) ($_POST['id'] ?? 0);
+                if (!in_array($id, $ids, true)) {
+                    throw new \InvalidArgumentException('Parameter tidak tersedia pada tindakan ini.');
+                }
+                $fields = array_keys(\Systems\Lib\LabResults::PARAMETER_TARIFFS);
+                $values = array_map(fn ($field) => $this->labTariff($data[$field] ?? ''), $fields);
+                $assignments = implode(' = ?, ', $fields) . ' = ?';
+                $lab->write("UPDATE template_laboratorium SET $assignments WHERE id_template = ? AND kd_jenis_prw = ?", [...$values, $id, $code]);
+                echo json_encode(['status' => 'success', 'message' => 'Rincian tarif disimpan.', 'parameter' => $lab->reportParameter($id)]);
+                exit;
+            }
+
+            $position = \Systems\Lib\LabResults::validatePosition($data['position'] ?? null);
+            if ($mode === 'treatment') {
+                $fields = [];
+                if (array_key_exists('tariff', $data)) {
+                    $fields['total_byr'] = $this->labTariff($data['tariff']);
+                }
+                if (array_key_exists('performer', $data)) {
+                    $performer = $lab->performer([], $data['performer']);
+                    $fields['mode_pelaksana'] = $performer['mode_pelaksana'];
+                    $fields['kode_lab_mitra'] = $performer['kode_lab_mitra'];
+                }
+                if (!$fields) {
+                    throw new \InvalidArgumentException('Pilih pengaturan yang akan disimpan.');
+                }
+                $assignments = implode(' = ?, ', array_keys($fields)) . ' = ?';
+                $lab->write("UPDATE jns_perawatan_lab SET $assignments WHERE kd_jenis_prw = ?", [...array_values($fields), $code]);
+                $message = match (count($fields)) {
+                    1 => 'Tarif total tindakan disimpan.',
+                    2 => 'Pengerjaan tindakan disimpan.',
+                    default => 'Tarif total dan pengerjaan tindakan disimpan.',
+                };
+                echo json_encode(['status' => 'success', 'message' => $message]);
+                exit;
+            }
+            if ($mode === 'parameter-add') {
+                $config = $lab->saveParameterPerformer(\Systems\Lib\LabResults::validateParameter($data), $data);
+                $name = is_string($data['name'] ?? null) ? trim($data['name']) : '';
+                $unit = is_string($data['unit'] ?? null) ? trim($data['unit']) : '';
+                if ($name === '' || mb_strlen($name) > 200 || mb_strlen($unit) > 20) {
+                    throw new \InvalidArgumentException('Isi nama parameter sampai 200 karakter. Satuan maksimal 20 karakter.');
+                }
+
+                $tariff = $this->labTariff($data['tariff'] ?? '0');
+                $pdo = $this->db()->pdo();
+                $pdo->beginTransaction();
+                try {
+                    $current = $lab->lockTreatment($code);
+                    if (($current['tipe_pemeriksaan'] ?? null) === 'single' &&
+                        $lab->first('SELECT id_template FROM template_laboratorium WHERE kd_jenis_prw = ? LIMIT 1', [$code])) {
+                        throw new \InvalidArgumentException('Tipe Tunggal hanya dapat memuat satu parameter.');
+                    }
+                    $order = $lab->first('SELECT COALESCE(MAX(urut), 0) + 1 AS next_order FROM template_laboratorium WHERE kd_jenis_prw = ?', [$code]);
+                    $id = $lab->insertReportParameter($code, $name, $unit, $tariff, $position ?? $order['next_order']);
+                    $lab->store('mlite_lab_parameter', 'id_template', 'konfigurasi', $id, $config);
+                    $lab->saveLoinc($id, $code, $data);
+                    $pdo->commit();
+                } catch (\Throwable $e) {
+                    if ($pdo->inTransaction()) {
+                        $pdo->rollBack();
+                    }
+                    throw $e;
+                }
+                echo json_encode([
+                    'status' => 'success', 'message' => 'Parameter ditambahkan.',
+                    'parameter' => $lab->reportParameter($id),
+                    'configuration' => $config,
+                ]);
+                exit;
+            }
+            if (in_array($mode, ['parameter', 'parameter-delete'], true)) {
+                $id = (int) ($_POST['id'] ?? 0);
+                if (!in_array($id, $ids, true)) {
+                    throw new \InvalidArgumentException('Parameter tidak tersedia pada tindakan ini.');
+                }
+                $deleting = $mode === 'parameter-delete';
+                $previous = $lab->parameter($id);
+                $config = \Systems\Lib\LabResults::validateParameter($deleting ? ['type' => 'legacy'] : $data + [
+                    'description' => $previous['description'] ?? '',
+                    'method' => $previous['method'] ?? '',
+                ]);
+                if (!$deleting) {
+                    $config = $lab->saveParameterPerformer($config, $data, $previous);
+                }
+                if ($deleting) {
+                    $lab->write('DELETE FROM mlite_lab_parameter WHERE id_template = ?', [$id]);
+                } else {
+                    $pdo = $this->db()->pdo();
+                    $pdo->beginTransaction();
+                    try {
+                        $current = $lab->lockTreatment($code);
+                        if (!$lab->first('SELECT id_template FROM template_laboratorium WHERE kd_jenis_prw = ? AND id_template = ?', [$code, $id])) {
+                            throw new \InvalidArgumentException('Parameter tidak tersedia pada tindakan ini.');
+                        }
+                        if (array_key_exists('treatment_name', $data)) {
+                            if ($current['tipe_pemeriksaan'] !== 'single') {
+                                throw new \InvalidArgumentException('Tipe tindakan telah berubah. Muat ulang halaman.');
+                            }
+                            $name = $lab->examinationName($data['treatment_name']);
+                            $examType = $data['exam_type'] ?? '';
+                            if (!is_string($examType) || !isset(\Systems\Lib\LabResults::EXAM_TYPES[$examType])) {
+                                throw new \InvalidArgumentException('Pilih tipe pemeriksaan.');
+                            }
+                            $reportOrder = array_key_exists('report_order', $data)
+                                ? \Systems\Lib\LabResults::validatePosition($data['report_order']) : $current['urutan_laporan'];
+                            $savedTreatment = $this->saveLabTreatment($lab, $code, $current, $data, $name, $examType, $reportOrder);
+                            if ($examType === 'single') {
+                                $lab->write('UPDATE template_laboratorium SET Pemeriksaan = ? WHERE id_template = ?', [$name, $id]);
+                            }
+                        } elseif (array_key_exists('name', $data)) {
+                            $name = is_string($data['name']) ? trim($data['name']) : '';
+                            if ($current['tipe_pemeriksaan'] === 'single' || $name === '' || mb_strlen($name) > 200) {
+                                throw new \InvalidArgumentException('Isi nama parameter panel sampai 200 karakter. Untuk Tunggal, sunting Nama Tindakan.');
+                            }
+                            $lab->write('UPDATE template_laboratorium SET Pemeriksaan = ? WHERE id_template = ?', [$name, $id]);
+                        }
+                        if (array_key_exists('unit', $data)) {
+                            $unit = is_string($data['unit']) ? trim($data['unit']) : null;
+                            if ($unit === null || mb_strlen($unit) > 20) {
+                                throw new \InvalidArgumentException('Satuan maksimal 20 karakter.');
+                            }
+                            $lab->write('UPDATE template_laboratorium SET satuan = ? WHERE id_template = ?', [$unit, $id]);
+                        }
+                        if (array_key_exists('tariff', $data)) {
+                            $lab->write('UPDATE template_laboratorium SET biaya_item = ? WHERE id_template = ?',
+                                [$this->labTariff($data['tariff']), $id]);
+                        }
+                        if (array_key_exists('position', $data)) {
+                            $lab->write('UPDATE template_laboratorium SET urut = ? WHERE id_template = ?', [$position, $id]);
+                        }
+                        $lab->saveLoinc($id, $code, $data);
+                        $lab->store('mlite_lab_parameter', 'id_template', 'konfigurasi', $id, $config);
+                        $pdo->commit();
+                    } catch (\Throwable $e) {
+                        if ($pdo->inTransaction()) $pdo->rollBack();
+                        throw $e;
+                    }
+                }
+                echo json_encode([
+                    'status' => 'success',
+                    'message' => $deleting ? 'Pengaturan parameter dihapus.' : 'Pengaturan parameter disimpan.',
+                    'parameter' => $lab->reportParameter($id),
+                    'configuration' => $config,
+                    'treatment' => $savedTreatment ?? null,
+                ]);
+                exit;
+            }
+            throw new \InvalidArgumentException('Pengaturan ini tidak tersedia. Muat ulang halaman.');
+        } catch (\InvalidArgumentException $e) {
+            http_response_code(422);
+            echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
+        } catch (\Exception $e) {
+            error_log('Gagal menyimpan pengaturan laporan lab (kode ' . $e->getCode() . ')');
+            http_response_code(500);
+            echo json_encode(['status' => 'error', 'message' => 'Pengaturan belum tersimpan. Muat ulang halaman sebelum mencoba kembali.']);
+        }
+        exit;
+    }
+
     /* Start JnsPerawatanLab Section */
     public function getJnsPerawatanLab()
     {
@@ -967,6 +1550,7 @@ class Admin extends AdminModule
     public function anyJnsPerawatanLabForm()
     {
         $return = $this->jnsperawatanlab->anyForm();
+        $return['kategori'] = $this->tpl->noParse_array($return['kategori']);
         echo $this->draw('jnsperawatanlab.form.html', ['jnsperawatan' => $return]);
         exit();
     }
@@ -987,7 +1571,18 @@ class Admin extends AdminModule
 
     public function postJnsPerawatanLabSave()
     {
-      $this->jnsperawatanlab->postSave();
+      header('Content-Type: application/json; charset=utf-8');
+      try {
+        $this->jnsperawatanlab->postSave();
+        echo json_encode(['status' => 'success', 'message' => 'Tindakan laboratorium disimpan.']);
+      } catch (\InvalidArgumentException $e) {
+        http_response_code(422);
+        echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
+      } catch (\Exception $e) {
+        error_log('Gagal menyimpan tindakan lab (kode ' . $e->getCode() . ')');
+        http_response_code(500);
+        echo json_encode(['status' => 'error', 'message' => 'Tindakan belum tersimpan. Periksa isian sebelum mencoba lagi.']);
+      }
       exit();
     }
 
@@ -1009,26 +1604,65 @@ class Admin extends AdminModule
 
     public function postJnsPerawatanLabTemplateSave()
     {
-      if($_POST['id_template'] !='') {
-        $this->db('template_laboratorium')->where('id_template', $_POST['id_template'])->save($_POST);
-      } else {
-        $this->db('template_laboratorium')->save($_POST);
-      }
-      exit();
+        $id = (int) ($_POST['id_template'] ?? 0);
+        $lab = $this->labConfiguration($id ? 'can_update' : 'can_create');
+        $pdo = $this->db()->pdo();
+        $pdo->beginTransaction();
+        try {
+            $code = (string) ($_POST['kd_jenis_prw'] ?? '');
+            if ($id) {
+                $existing = $lab->first('SELECT kd_jenis_prw FROM template_laboratorium WHERE id_template = ?', [$id]);
+                if (!$existing || $existing['kd_jenis_prw'] !== $code) {
+                    throw new \InvalidArgumentException('Parameter tidak tersedia pada tindakan ini.');
+                }
+            }
+            $current = $lab->lockTreatment($code);
+            if (!$id && !empty($current['tipe_pemeriksaan'])) {
+                throw new \InvalidArgumentException('Tambahkan parameter melalui Kelola Pemeriksaan.');
+            }
+
+            $fields = $_POST;
+            if ($current['tipe_pemeriksaan'] === 'single') {
+                $fields['Pemeriksaan'] = $current['nm_perawatan'];
+            }
+            $query = $this->db('template_laboratorium');
+            $saved = $id ? $query->where('id_template', $id)->save($fields) : $query->save($fields);
+            if (!$saved) {
+                throw new \InvalidArgumentException('Template belum tersimpan. Periksa kembali isian.');
+            }
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            $pdo->rollBack();
+            http_response_code(422);
+            echo $e instanceof \InvalidArgumentException ? $e->getMessage() : 'Template belum tersimpan.';
+        }
+        exit();
     }
 
     public function postJnsPerawatanLabTemplateHapus()
     {
-      $query = $this->db('template_laboratorium')->where('id_template', $_POST['id_template'])->delete();
-      if($query == 1) {
-        $data['status'] = 'success';
-        echo json_encode(htmlspecialchars_array($data));
-      } else {
-        $data['status'] = 'error';
-        $data['msg'] = htmlspecialchars($query->errorInfo()['2'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        echo json_encode(htmlspecialchars_array($data));
-      }
-      exit();
+        $lab = $this->labConfiguration('can_delete');
+        $pdo = $this->db()->pdo();
+        $pdo->beginTransaction();
+        try {
+            $id = (int) ($_POST['id_template'] ?? 0);
+            $existing = $lab->first('SELECT kd_jenis_prw FROM template_laboratorium WHERE id_template = ?', [$id]);
+            $current = $existing ? $lab->lockTreatment($existing['kd_jenis_prw']) : [];
+            if (!empty($current['tipe_pemeriksaan'])) {
+                throw new \InvalidArgumentException('Hapus parameter melalui Kelola Pemeriksaan.');
+            }
+            $query = $this->db('template_laboratorium')->where('id_template', $id)->delete();
+            if ($query != 1) {
+                throw new \InvalidArgumentException('Parameter belum dapat dihapus.');
+            }
+            $pdo->commit();
+            echo json_encode(['status' => 'success']);
+        } catch (\Throwable $e) {
+            $pdo->rollBack();
+            echo json_encode(['status' => 'error', 'msg' =>
+                $e instanceof \InvalidArgumentException ? $e->getMessage() : 'Parameter belum dapat dihapus.']);
+        }
+        exit();
     }
 
     public function postJnsPerawatanLabMaxId()

@@ -89,7 +89,7 @@
             <div class="col-sm-9">
               <select class="form-control" name="kategori">
                 {loop: $jnsperawatan.kategori}
-                  <option value="{$value}"{if: $jnsperawatan.form.kategori == $value} selected{/if}>{$value}</option>
+                  <option value="{$value.kode}"{if: $jnsperawatan.form.kategori == $value.kode} selected{/if}>{$value.nama} ({$value.kode})</option>
                 {/loop}
               </select>
             </div>

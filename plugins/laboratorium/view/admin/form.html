@@ -1,4 +1,5 @@
 <div id="form">
+  <div class="col-md-12 lab-save-feedback" style="display:none"></div>
   <div class="col-md-6">
     <div class="panel panel-default">
       <div class="panel-body">
@@ -109,7 +110,8 @@
   // ketika inputbox pencarian no rm/nama pasien diisi
   $('input:text[name=pasien]').on('keydown',function(e){
     var baseURL = mlite.url + '/' + mlite.admin;
-    if(event.which==13){
+    if (e.which === 13) {
+    e.preventDefault();
     var url    = baseURL + '/laboratorium/pasien?t=' + mlite.token;
     var cari = $('input:text[name=pasien]').val();
 

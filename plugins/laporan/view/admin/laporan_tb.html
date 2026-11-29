@@ -25,6 +25,7 @@
                 <button type="submit" class="btn btn-primary">Tampilkan Laporan</button>
                 <button type="button" class="btn btn-success" onclick="exportExcel()">Export Excel</button>
                 <button type="button" class="btn btn-info" onclick="cetakPdfSemua()">Cetak PDF Semua</button>
+                <button type="button" class="btn btn-default" onclick="cetakPdfSemua(true)">Simpan PDF</button>
               </div>
             </div>
           </div>
@@ -62,6 +63,7 @@
                 <td>{?=isset_or($value.tanggal_mulai_pengobatan)?}</td>
                 <td>
                   <button type="button" class="btn btn-sm btn-warning" onclick="cetakPdfIndividual('{?=isset_or($value.no_rawat)?}')">Cetak</button>
+                  <button type="button" class="btn btn-sm btn-default" onclick="cetakPdfIndividual('{?=isset_or($value.no_rawat)?}', true)">Simpan PDF</button>
                 </td>
               </tr>
               {/loop}
@@ -104,7 +106,7 @@ function exportExcel() {
   }, 100);
 }
 
-function cetakPdfSemua() {
+function cetakPdfSemua(electronic = false) {
   var tgl_awal = document.querySelector('input[name="tgl_awal"]').value;
   var tgl_akhir = document.querySelector('input[name="tgl_akhir"]').value;
   
@@ -114,12 +116,12 @@ function cetakPdfSemua() {
   }
   
   var url = '{?=url([ADMIN, "laporan", "cetakpdfsemua"])?}&tgl_awal=' + tgl_awal + '&tgl_akhir=' + tgl_akhir;
-  window.open(url, '_blank', 'width=800,height=600');
+  window.open(url + (electronic ? '&electronic=1' : ''), '_blank', 'width=800,height=600');
 }
 
-function cetakPdfIndividual(no_rawat) {
+function cetakPdfIndividual(no_rawat, electronic = false) {
   // Encode no_rawat untuk URL
   var url = '{?=url([ADMIN, "laporan", "cetakpdfindividual"])?}&no_rawat=' + no_rawat;
-  window.open(url, '_blank', 'width=800,height=600');
+  window.open(url + (electronic ? '&electronic=1' : ''), '_blank', 'width=800,height=600');
 }
 </script>

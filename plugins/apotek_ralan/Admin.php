@@ -1743,7 +1743,7 @@ class Admin extends AdminModule
       );
       $mpdf->WriteHTML(
         $html,
-        \Mpdf\HTMLParserMode::HTML_BODY
+        \Mpdf\HTMLParserMode::DEFAULT_MODE
       );
 
       $mpdf->Output();
@@ -1893,7 +1893,7 @@ class Admin extends AdminModule
       ]);
 
       $mpdf->WriteHTML($this->core->setPrintCss(), \Mpdf\HTMLParserMode::HEADER_CSS);
-      $mpdf->WriteHTML($html, \Mpdf\HTMLParserMode::HTML_BODY);
+      $mpdf->WriteHTML($html, \Mpdf\HTMLParserMode::DEFAULT_MODE);
       $mpdf->Output();
       exit;
     }

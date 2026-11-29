@@ -487,9 +487,9 @@ class Admin extends AdminModule
                 $this->tpl->set('total', $total);
 
                 /* ===============================
-                * RENDER HTML SEKALI
+                * RENDER PDF ELEKTRONIK
                 * =============================== */
-                $html = $this->draw('billing.besar.html');
+                $html = $this->draw('billing.besar.html', electronic: true);
 
                 /* ===============================
                 * GENERATE PDF
@@ -523,7 +523,7 @@ class Admin extends AdminModule
                 /* ===============================
                 * PREVIEW HTML
                 * =============================== */
-                echo $html;
+                echo $this->draw('billing.besar.html');
             break;
 
             /* ===============================

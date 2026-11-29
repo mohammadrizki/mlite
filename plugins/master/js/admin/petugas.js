@@ -13,52 +13,71 @@ $("#index").on('click', '#tutupform', function(){
   $("#tutupform").attr("id", "bukaform");
 });
 
-// tombol batal diklik
-$("#form").on("click", "#batal", function(event){
-  bersih();
-});
+function isiIdentitasPetugas() {
+  var form = $("#petugas-fields");
+  var employee = form.find("select[name=nip] option:selected");
+  ["nama", "tmp_lahir", "tgl_lahir", "alamat", "gol_darah", "agama", "stts_nikah"].forEach(function (name) {
+    var value = employee.attr("data-" + name) || "";
+    form.find("[name='" + name + "']").val(value === "0000-00-00" && name === "tgl_lahir" ? "" : value);
+  });
+  var gender = {Pria: "Laki-laki", Wanita: "Perempuan"};
+  form.find("[name=jk]").val(gender[employee.attr("data-jk")] || "");
+}
 
-// tombol simpan diklik
-$("#form").on("click", "#simpan", function(event){
-  var baseURL = mlite.url + '/' + mlite.admin;
+$("#form").on("change", "[name=nip]", isiIdentitasPetugas);
+
+function feedbackPetugas(response) {
+  var success = response && response.status === "success";
+  var form = $("#petugas-fields");
+  var alert = $("<div>", {class: "alert alert-" + (success ? "success" : "danger")});
+  $("<p>").text(response && response.message ? response.message :
+    "Hasil belum dapat dikonfirmasi. Periksa daftar petugas sebelum mencoba kembali. Jika sesi berakhir, masuk kembali.").appendTo(alert);
+
+  form.find(".petugas-field-error").removeClass("has-error petugas-field-error");
+  form.find("[data-petugas-invalid]").removeAttr("aria-invalid data-petugas-invalid");
+  if (response && response.errors) {
+    var list = $("<ul>").appendTo(alert);
+    $.each(response.errors, function (field, message) {
+      $("<li>").text(message).appendTo(list);
+      form.find("[name='" + field + "']").attr({"aria-invalid": "true", "data-petugas-invalid": "1"})
+        .closest(".form-group").addClass("has-error petugas-field-error");
+    });
+  }
+  if (success) {
+    $("#notif").empty().append(alert).show();
+  } else {
+    $("#petugas-feedback").empty().append(alert).show().trigger("focus");
+  }
+}
+
+function tutupFormPetugas() {
+  $("#form").hide();
+  $("#tutupform").val("Buka Form").attr("id", "bukaform");
+}
+
+$("#form").on("click", "#batal", tutupFormPetugas);
+
+$("#form").on("click", "#simpan", function (event) {
   event.preventDefault();
-  var nip = $('select[name=nip]').val();
-  var nama = $('input:text[name=nama]').val();
-  var jk = $('select[name=jk]').val();
-  var tmp_lahir = $('input:text[name=tmp_lahir]').val();
-  var tgl_lahir = $('input:text[name=tgl_lahir]').val();
-  var gol_darah = $('select[name=gol_darah]').val();
-  var agama = $('select[name=agama]').val();
-  var stts_nikah = $('select[name=stts_nikah]').val();
-  var alamat = $('textarea[name=alamat]').val();
-  var kd_jbtn = $('select[name=kd_jbtn]').val();
-  var no_telp = $('input:text[name=no_telp]').val();
-  var status = $('select[name=status]').val();
+  var baseURL = mlite.url + '/' + mlite.admin;
+  var form = $("#petugas-fields");
+  var button = $(this).prop("disabled", true);
+  var input = {action: form.attr("data-action")};
+  ["nip", "kd_jbtn", "status", "no_telp"].forEach(function (field) {
+    input[field] = form.find("[name='" + field + "']").val();
+  });
 
-  var url = baseURL + '/master/petugassave?t=' + mlite.token;
-
-  $.post(url,{
-    nip: nip,
-    nama: nama,
-    jk: jk,
-    tmp_lahir: tmp_lahir,
-    tgl_lahir: tgl_lahir,
-    gol_darah: gol_darah,
-    agama: agama,
-    stts_nikah: stts_nikah,
-    alamat: alamat,
-    kd_jbtn: kd_jbtn,
-    no_telp: no_telp,
-    status: status
-  } ,function(data) {
+  $("#notif").hide();
+  $.post(baseURL + '/master/petugassave?t=' + mlite.token, input, function (response) {
+    feedbackPetugas(response);
+    if (response.status === "success") {
       $("#display").show().load(baseURL + '/master/petugasdisplay?t=' + mlite.token);
-      $("#form").hide();
-      $("#tutupform").val("Buka Form");
-      $("#tutupform").attr("id", "bukaform");
-      $('#notif').html("<div class=\"alert alert-success alert-dismissible fade in\" role=\"alert\" style=\"border-radius:0px;margin-top:-15px;\">"+
-      "Data petugas telah disimpan!"+
-      "<button type=\"button\" class=\"close\" data-dismiss=\"alert\" aria-label=\"Close\">&times;</button>"+
-      "</div>").show();
+      tutupFormPetugas();
+    }
+  }, "json").fail(function (request) {
+    feedbackPetugas(request.responseJSON);
+  }).always(function () {
+    button.prop("disabled", false);
   });
 });
 
@@ -77,32 +96,27 @@ $("#display").on("click", ".edit", function(event){
   });
 });
 
-// ketika tombol hapus ditekan
-$("#form").on("click","#hapus", function(event){
-  var baseURL = mlite.url + '/' + mlite.admin;
+$("#form").on("click", "#hapus", function (event) {
   event.preventDefault();
-  var url = baseURL + '/master/petugashapus?t=' + mlite.token;
-  var nip = $('select[name=nip]').val();
+  var button = $(this);
+  var baseURL = mlite.url + '/' + mlite.admin;
+  var nip = $("#petugas-fields select[name=nip]").val();
 
-  // tampilkan dialog konfirmasi
-  bootbox.confirm("Apakah Anda yakin ingin menghapus data ini?", function(result){
-    // ketika ditekan tombol ok
-    if (result){
-      // mengirimkan perintah penghapusan
-      $.post(url, {
-        nip: nip
-      } ,function(data) {
-        // sembunyikan form, tampilkan data yang sudah di perbaharui, tampilkan notif
-        $("#form").hide();
-        $("#tutupform").val("Buka Form");
-        $("#tutupform").attr("id", "bukaform");
+  bootbox.confirm("Hapus petugas ini?", function (confirmed) {
+    if (!confirmed) return;
+    button.prop("disabled", true);
+    $("#notif").hide();
+    $.post(baseURL + '/master/petugashapus?t=' + mlite.token, {nip: nip}, function (response) {
+      feedbackPetugas(response);
+      if (response.status === "success") {
+        tutupFormPetugas();
         $("#display").load(baseURL + '/master/petugasdisplay?t=' + mlite.token);
-        $('#notif').html("<div class=\"alert alert-danger alert-dismissible fade in\" role=\"alert\" style=\"border-radius:0px;margin-top:-15px;\">"+
-        "Data petugas telah dihapus!"+
-        "<button type=\"button\" class=\"close\" data-dismiss=\"alert\" aria-label=\"Close\">&times;</button>"+
-        "</div>").show();
-      });
-    }
+      }
+    }, "json").fail(function (request) {
+      feedbackPetugas(request.responseJSON);
+    }).always(function () {
+      button.prop("disabled", false);
+    });
   });
 });
 
@@ -138,18 +152,3 @@ $("#display").on("click", ".halaman",function(event){
 
 });
 // end halaman
-
-function bersih(){
-  $('input:text[name=nip]').val("").removeAttr('disabled');
-  $('input:text[name=nama]').val("");
-  $('select[name=jk]').val("");
-  $('input:text[name=tmp_lahir]').val("");
-  $('input:text[name=tgl_lahir]').val("");
-  $('select[name=gol_darah]').val("");
-  $('select[name=agama]').val("");
-  $('select[name=stts_nikah]').val("");
-  $('textarea[name=alamat]').val("");
-  $('select[name=kd_jbtn]').val("");
-  $('input:text[name=no_telp]').val("");
-  $('select[name=status]').val("");
-}

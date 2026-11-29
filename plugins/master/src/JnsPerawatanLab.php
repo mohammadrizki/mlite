@@ -40,9 +40,13 @@ class JnsPerawatanLab
     {
         $return['penjab'] = $this->db('penjab')->where('status', '1')->toArray();
         $return['kelas'] = ['Kelas 1','Kelas 2','Kelas 3','Kelas Utama','Kelas VIP','Kelas VVIP'];
-        $return['kategori'] = ['PA','PK','Dental'];
-        if (isset($_POST['kd_jenis_prw'])){
-          $return['form'] = $this->db('jns_perawatan_lab')->where('kd_jenis_prw', $_POST['kd_jenis_prw'])->oneArray();
+        $selected = is_string($_POST['kd_jenis_prw'] ?? null)
+          ? $this->db('jns_perawatan_lab')->where('kd_jenis_prw', $_POST['kd_jenis_prw'])->oneArray() : null;
+        $categories = $this->db('mlite_lab_kategori')->asc('nama')->toArray();
+        $return['kategori'] = htmlspecialchars_array(array_values(array_filter($categories, static fn ($row) =>
+          (int) $row['aktif'] === 1 || $row['kode'] === ($selected['kategori'] ?? null))));
+        if ($selected){
+          $return['form'] = $selected;
         } else {
           $return['form'] = [
             'kd_jenis_prw' => '',
@@ -127,12 +131,36 @@ class JnsPerawatanLab
 
     public function postSave()
     {
-      if (!$this->db('jns_perawatan_lab')->where('kd_jenis_prw', $_POST['kd_jenis_prw'])->oneArray()) {
-        $query = $this->db('jns_perawatan_lab')->save($_POST);
-      } else {
-        $query = $this->db('jns_perawatan_lab')->where('kd_jenis_prw', $_POST['kd_jenis_prw'])->save($_POST);
+      $pdo = $this->db('jns_perawatan_lab')->pdo();
+      $lab = new \Systems\Lib\LabResults($pdo);
+      $treatment = (string) ($_POST['kd_jenis_prw'] ?? '');
+      $previous = $lab->first('SELECT kategori FROM jns_perawatan_lab WHERE kd_jenis_prw = ?', [$treatment]);
+      $code = (string) ($_POST['kategori'] ?? ($previous['kategori'] ?? ''));
+      try {
+        $pdo->beginTransaction();
+        $lock = $pdo->getAttribute(\PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
+        $category = $lab->first('SELECT aktif FROM mlite_lab_kategori WHERE kode = ?' . $lock, [$code]);
+        if (!$category || ((int) $category['aktif'] !== 1 && $code !== ($previous['kategori'] ?? null))) {
+          throw new \InvalidArgumentException('Pilih kategori layanan laboratorium yang aktif.');
+        }
+        $fields = $_POST;
+        unset($fields['tipe_pemeriksaan']);
+        $current = $previous ? $lab->lockTreatment($treatment) : [];
+        if (($current['tipe_pemeriksaan'] ?? null) === 'single' && array_key_exists('nm_perawatan', $fields)) {
+          $fields['nm_perawatan'] = $lab->examinationName($fields['nm_perawatan']);
+          $lab->write('UPDATE template_laboratorium SET Pemeriksaan = ? WHERE kd_jenis_prw = ?', [$fields['nm_perawatan'], $treatment]);
+        }
+        $query = $this->db('jns_perawatan_lab');
+        $result = $previous ? $query->where('kd_jenis_prw', $treatment)->update($fields) : $query->save($fields);
+        $lab->write('UPDATE mlite_lab_kategori SET pernah_dipakai = 1 WHERE kode = ?', [$code]);
+        $pdo->commit();
+        return $result;
+      } catch (\Exception $e) {
+        if ($pdo->inTransaction()) {
+          $pdo->rollBack();
+        }
+        throw $e;
       }
-      return $query;
     }
 
     public function postHapus()
