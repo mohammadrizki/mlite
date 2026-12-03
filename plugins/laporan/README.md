@@ -1,8 +1,8 @@
-# Plugin Laporan
+### Plugin Laporan
 
 Plugin untuk mengelola berbagai laporan rekam medis pada mLITE, mencakup laporan TB, SEP BPJS, antrian online, serta 10 besar penyakit rawat jalan dan rawat inap.
 
-## Akses Modul
+#### Akses Modul
 
 - Masuk ke panel admin mLITE.
 - Buka menu **Laporan**.
@@ -14,7 +14,7 @@ Plugin untuk mengelola berbagai laporan rekam medis pada mLITE, mencakup laporan
   - 10 Besar Penyakit Ralan
   - 10 Besar Penyakit Ranap
 
-## Panduan Pengguna (Petugas)
+#### Panduan Pengguna (Petugas)
 
 1. **Laporan TB (Tuberkulosis)**
    - Buka **Laporan → Laporan TB**.
@@ -46,7 +46,24 @@ Plugin untuk mengelola berbagai laporan rekam medis pada mLITE, mencakup laporan
    - Atur rentang tanggal, lalu lihat 10 diagnosis terbanyak dari pasien rawat inap.
    - Tersedia ekspor Excel dan cetak PDF.
 
-## Panduan Admin
+6. **Audit dan Review Rekam Medis**
+   - Buka **Laporan → Audit dan Review Rekam Medis**.
+   - Atur rentang tanggal registrasi dan filter status layanan (Semua/Rawat Jalan/Rawat Inap).
+   - Klik **Tampilkan Laporan** untuk memuat daftar kunjungan beserta status kelengkapan tiap komponen ERM: anamnesis & pemeriksaan, diagnosis, peresepan, berkas digital, dan resume medis (khusus rawat inap).
+   - Setiap baris menampilkan skor kelengkapan (0–100), status audit (Lengkap/Kurang Lengkap), dan komponen yang masih kurang.
+   - Ringkasan di atas tabel menampilkan total kunjungan, jumlah rekam medis lengkap/kurang lengkap, dan rata-rata skor (dihitung untuk seluruh rentang, bukan hanya halaman yang tampil).
+   - Daftar kunjungan memakai paginasi server (50 baris per halaman) dengan kontrol halaman di bawah tabel; klik **Tampilkan Laporan** untuk kembali ke halaman pertama, dan gunakan pautan halaman untuk berpindah. Pencarian/pengurutan pada tabel hanya berlaku untuk halaman yang sedang tampil.
+   - Gunakan **Export Excel** atau **Cetak PDF** untuk dokumentasi hasil audit — keduanya tetap memuat seluruh baris pada rentang tersebut.
+
+7. **Penilaian Efektifitas ERM**
+   - Buka **Laporan → Penilaian Efektifitas ERM**.
+   - Atur rentang tanggal dan filter status layanan.
+   - Laporan menampilkan indikator kelengkapan ERM per komponen (basis, terpenuhi, persentase, penilaian Baik/Cukup/Kurang) serta rekapitulasi per status layanan.
+   - Skor efektivitas keseluruhan (rata-rata seluruh indikator) dipakai untuk menentukan predikat: **Sangat Efektif** (≥90%), **Efektif** (≥75%), atau **Kurang Efektif** (<75%).
+   - Resume medis hanya dinilai pada kunjungan rawat inap (ditandai N/A untuk rawat jalan).
+   - Gunakan **Export Excel** atau **Cetak PDF** untuk dokumentasi.
+
+#### Panduan Admin
 
 1. **Pastikan Data Sumber Tersedia**
    - Laporan TB bergantung pada tabel `data_tb` yang diisi oleh modul terkait TB.
@@ -57,7 +74,7 @@ Plugin untuk mengelola berbagai laporan rekam medis pada mLITE, mencakup laporan
    - Plugin Laporan tidak memiliki halaman pengaturan tersendiri; semua parameter diambil saat menampilkan laporan.
    - Pastikan modul vclaim aktif agar data SEP BPJS tersedia.
 
-## Catatan
+#### Catatan
 
 - Semua laporan mendukung filter rentang tanggal; jika tidak diisi, rentang default digunakan (awal tahun s.d. akhir tahun, atau awal bulan s.d. hari ini tergantung jenis laporan).
 - Ekspor Excel mengunduh file langsung ke browser; pastikan pop-up tidak diblokir.

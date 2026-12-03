@@ -31,6 +31,17 @@ abstract class Main
         }
         QueryWrapper::connect($dsn, DBUSER, DBPASS);
 
+        // Folder tmp dipakai updater, cache, dan berkas sementara. Pastikan
+        // selalu ada agar instalasi baru tidak gagal menulis ke dalamnya.
+        if (!is_dir(BASE_DIR . '/tmp')) {
+            mkdir(BASE_DIR . '/tmp', 0755);
+        }
+
+        // admin/tmp menyimpan QR dan hasil cetak yang dibuat plugin.
+        if (!is_dir(BASE_DIR . '/' . ADMIN . '/tmp')) {
+            mkdir(BASE_DIR . '/' . ADMIN . '/tmp', 0755);
+        }
+
         if (!is_dir(WEBAPPS_PATH)) {
             mkdir(WEBAPPS_PATH, 0777);
         }
@@ -95,11 +106,20 @@ abstract class Main
             mkdir(UPLOADS."/radiologi", 0777);
         }
         
+        $adminThemeDir = admin_theme_dir();
+        $adminThemeLogo = THEMES.'/'.$adminThemeDir.'/img/logo.png';
+        $adminThemeWallpaper = THEMES.'/'.$adminThemeDir.'/img/wallpaper.jpg';
+        if (!file_exists($adminThemeLogo)) {
+            $adminThemeLogo = THEMES.'/admin/img/logo.png';
+        }
+        if (!file_exists($adminThemeWallpaper)) {
+            $adminThemeWallpaper = THEMES.'/admin/img/wallpaper.jpg';
+        }
         if (!file_exists(UPLOADS.'/settings/logo.png')) {
-            copy(THEMES.'/admin/img/logo.png', UPLOADS.'/settings/logo.png');
+            copy($adminThemeLogo, UPLOADS.'/settings/logo.png');
         }
         if (!file_exists(UPLOADS.'/settings/wallpaper.jpg')) {
-            copy(THEMES.'/admin/img/wallpaper.jpg', UPLOADS.'/settings/wallpaper.jpg');
+            copy($adminThemeWallpaper, UPLOADS.'/settings/wallpaper.jpg');
         }
 
         $this->settings = new Settings($this);
@@ -109,6 +129,11 @@ abstract class Main
         $this->router = new Router;
 
         $this->append(base64_decode('PG1ldGEgbmFtZT0iZ2VuZXJhdG9yIiBjb250ZW50PSJNZWRpYyBMSVRFIEluZG9uZXNpYSIgLz4='), 'header');
+
+        // Lisensi membaca pengaturan lewat $GLOBALS['core']. Tanpa ini,
+        // License::can()/payload() menganggap instalasi belum punya core dan
+        // seluruh gate modul/tema berbayar tidak pernah aktif.
+        $GLOBALS['core'] = $this;
     }
 
     public function db($table = null)
@@ -205,7 +230,10 @@ abstract class Main
             return '<strong>Upstream Server</strong><br />The server is not valid. Please correct it or go to settings module and save.';
         }
 
-        return trim($buffer);
+        // Hanya HTML yang boleh di-trim. trim() membuang byte NUL/whitespace di
+        // akhir sehingga unduhan biner (ZIP modul, berkas) terpotong beberapa
+        // byte dan ditolak klien walau status HTTP 200.
+        return $isHTML ? trim($buffer) : $buffer;
     }
 
     public function loginCheck()

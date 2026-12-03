@@ -1053,25 +1053,72 @@ class Admin extends AdminModule
       exit();
     }
 
+    private function resolveDentalInputNoRawat($no_rkm_medis)
+    {
+      if (!empty($_POST['no_rawat'])) {
+        return $_POST['no_rawat'];
+      }
+      $v = $this->db('reg_periksa')
+        ->where('no_rkm_medis', $no_rkm_medis)
+        ->where('stts', '!=', 'Batal')
+        ->where('tgl_registrasi', '=', date('Y-m-d'))
+        ->desc('jam_reg')
+        ->limit(1)
+        ->oneArray();
+      return $v ? $v['no_rawat'] : '';
+    }
+
     public function postOdontogramSave()
     {
       $_POST['id_user']	= $this->core->getUserInfo('id');
       $_POST['tgl_input'] = date('Y-m-d');
+      $nr = $this->resolveDentalInputNoRawat($_POST['no_rkm_medis']);
+      if ($nr !== '') {
+        $_POST['no_rawat'] = $nr;
+      }
       $query = $this->db('mlite_odontogram')->save($_POST);
       exit();
     }
 
     public function postOdontogramDelete()
     {
-      $_POST['id_user']	= $this->core->getUserInfo('id');
+      $query = $this->db('mlite_odontogram')->where('no_rkm_medis', $_POST['no_rkm_medis']);
+
+      if(!empty($_POST['id'])) {
+        $query = $query->where('id', $_POST['id']);
+      } else {
+        $_POST['id_user']	= $this->core->getUserInfo('id');
+        if(!empty($_POST['pemeriksaan'])) {
+          $query = $query->where('pemeriksaan', $_POST['pemeriksaan']);
+        }
+        if(!empty($_POST['kondisi'])) {
+          $query = $query->where('kondisi', $_POST['kondisi']);
+        }
+        if(!empty($_POST['catatan'])) {
+          $query = $query->where('catatan', $_POST['catatan']);
+        }
+        if(!empty($_POST['tgl_input'])) {
+          $query = $query->where('tgl_input', $_POST['tgl_input']);
+        }
+        $query = $query->where('id_user', $_POST['id_user']);
+      }
+
+      $query->delete();
+      exit();
+    }
+
+    public function postOdontogramUpdateCatatan()
+    {
+      $data = ['catatan' => isset($_POST['catatan']) ? $_POST['catatan'] : ''];
+      if (!empty($_POST['kondisi_baru'])) {
+        $data['kondisi'] = $_POST['kondisi_baru'];
+      }
       $query = $this->db('mlite_odontogram')
       ->where('no_rkm_medis', $_POST['no_rkm_medis'])
       ->where('pemeriksaan', $_POST['pemeriksaan'])
       ->where('kondisi', $_POST['kondisi'])
-      ->where('catatan', $_POST['catatan'])
       ->where('tgl_input', $_POST['tgl_input'])
-      ->where('id_user', $_POST['id_user'])
-      ->delete();
+      ->save($data);
       exit();
     }
 
@@ -1719,10 +1766,8 @@ class Admin extends AdminModule
       $settings = $this->settings('settings');
       $this->tpl->set('settings', $this->tpl->noParse_array(htmlspecialchars_array($settings)));
       $pasien = $this->db('pasien')->where('no_rkm_medis', $no_rkm_medis)->oneArray();
-      echo $this->draw('persetujuan.umum.html', [
-        'pasien' => htmlspecialchars_array($pasien),
-        'print_top_mm' => json_encode(\Systems\Lib\PrintLayout::topMargin($this->settings, 'persetujuan_umum')),
-      ]);
+      echo $this->draw('persetujuan.umum.html', ['pasien' => htmlspecialchars_array($pasien)]);
+      echo \Systems\Lib\Event::render('igd.persetujuan_umum_link', [$no_rkm_medis]);
       exit();
     }
     

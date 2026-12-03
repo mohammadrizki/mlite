@@ -2882,13 +2882,40 @@ class Admin extends AdminModule
         /* ===============================
         * QR CODE
         * =============================== */
-        $qr = QRCode::getMinimumQRCode(
-            $this->core->getUserInfo('fullname', null, true),
-            QR_ERROR_CORRECT_LEVEL_L
-        );
-        $im = $qr->createImage(4,4);
-        imagepng($im, BASE_DIR.'/'.ADMIN.'/tmp/qrcode.png');
-        imagedestroy($im);
+        $faktur_ref_id = convertNorawat($noRawat);
+        $list_esignature = [];
+        $sigs = $this->db('mlite_esignatures')
+            ->where('ref_type', 'faktur.ralan')
+            ->where('ref_id', $faktur_ref_id)
+            ->toArray();
+        // 1 (nama|jabatan) = 1 tampilan, ambil yang terbaru (urutan id ASC, overwrite)
+        $uniqueSigs = [];
+        foreach ($sigs as $s) {
+            $sigKey = trim($s['signer_name'] ?? '').'|'.trim($s['signer_role'] ?? '');
+            $uniqueSigs[$sigKey] = $s;
+        }
+        foreach ($uniqueSigs as $s) {
+            // TTE berbasis passphrase tidak menyimpan file gambar tanda tangan;
+            // cukup hash verifikasi + QR yang ditampilkan.
+            $sigPath = WEBAPPS_PATH.'/berkas/esignature/'.$s['signature_path'];
+            $verifyUrl = url(['esignature', 'verify', $s['signature_hash']]);
+            $qrEsignFile = 'qrcode_esign_'.$s['signature_hash'].'.png';
+            $qrEsignPath = BASE_DIR.'/'.ADMIN.'/tmp/'.$qrEsignFile;
+            if (!is_file($qrEsignPath)) {
+                $qrEsign = QRCode::getMinimumQRCode($verifyUrl, QR_ERROR_CORRECT_LEVEL_L);
+                $imEsign = $qrEsign->createImage(4, 4);
+                imagepng($imEsign, $qrEsignPath);
+                imagedestroy($imEsign);
+            }
+            $list_esignature[] = [
+                'gambar'  => (!empty($s['signature_path']) && file_exists($sigPath)) ? url().'/uploads/berkas/esignature/'.$s['signature_path'] : '',
+                'qr'      => url()."/".ADMIN."/tmp/".$qrEsignFile,
+                'verify'  => $verifyUrl,
+                'nama'    => $s['signer_name'],
+                'jabatan' => $s['signer_role'],
+                'waktu'   => date('d-m-Y H:i', strtotime($s['signed_at'])),
+            ];
+        }
 
         $qrCode = url()."/".ADMIN."/tmp/qrcode.png";
 

@@ -29,12 +29,54 @@
     <link rel="icon" sizes="512x512" href="{$mlite.path}/assets/images/icon-512x512.png" />
     <link rel="apple-touch-icon" sizes="512x512" href="{$mlite.path}/assets/images/icon-512x512.png" />
     <!-- End PWA Support -->
+    <script src="{$mlite.path}/assets/jscripts/jquery.min.js?v={$mlite.version}"></script>
+    <script src="{?=url(THEMES.'/admin/js/kalypto.min.js?v='.$mlite.version) ?}"></script>
 </head>
 
-<body class="mlite-login">
-    <main class="tw:grid tw:min-h-dvh tw:lg:grid-cols-2">
-        <div aria-hidden="true" class="mlite-login-image tw:relative tw:hidden tw:lg:block">
-            <img src="{?=url()?}/{$mlite.wallpaper}" alt="" class="tw:absolute tw:inset-0 tw:size-full tw:object-cover">
+<body class="rsgm-login" style="--rsgm-login-wallpaper: url('{?=url()?}/{$mlite.wallpaper}');">
+
+	<section id="login">
+        <div class="panel panel-default">
+            <div class="panel-heading">
+                <img src="{?=url()?}/{$mlite.logo}" alt="logo"> <h2>m<span>LITE</span></h2>
+            </div>
+            <div class="panel-body">
+        		<form action="{$_SERVER['REQUEST_URI']}" method="POST">
+                {if: isset($_SESSION['mlite_otp_pending'])}
+                    <h4 class="text-center" style="margin-bottom:20px;">Verifikasi WhatsApp OTP</h4>
+                    <div class="form-group">
+                        <div class="input-group">
+                            <div class="input-group-addon"><i class="fa fa-key"></i></div>
+                            <input type="text" name="otp_code" class="form-control" placeholder="6-digit Kode OTP" pattern="\d{6}" title="Masukkan 6 digit angka OTP" required autocomplete="off" />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <button type="submit" name="verify_otp" class="btn btn-primary btn-block">Verifikasi OTP</button>
+                        <a href="{?=url([ADMIN])?}?cancel_otp=1" class="btn btn-default btn-block" style="margin-top:10px;">Batal (Login Ulang)</a>
+                    </div>
+                {else}
+                  	<div class="form-group">
+                        <div class="input-group">
+                            <div class="input-group-addon"><i class="fa fa-user"></i></div>
+                            <input type="text" name="username" class="form-control" placeholder="Nama Pengguna" required />
+                        </div>
+                  	</div>
+                  	<div class="form-group">
+                        <div class="input-group">
+                            <div class="input-group-addon"><i class="fa fa-lock"></i></div>
+                            <input type="password" name="password" class="form-control" placeholder="Password" required />
+                        </div>
+                  	</div>
+                    <div class="form-group">
+                        <label class="remember-me pull-left">
+                            <input type="checkbox" name="remember_me" />
+                            Ingat saya
+                        </label>
+                        <button type="submit" name="login" class="btn btn-primary pull-right">Sign In</button>
+                    </div>
+                {/if}
+        		</form>
+            </div>
         </div>
         <div class="tw:flex tw:items-center tw:justify-center tw:px-5 tw:py-12">
             <section aria-labelledby="login-title" class="mlite-login-card tw:w-full tw:max-w-md tw:rounded-3xl tw:bg-white tw:p-6 tw:sm:p-10">

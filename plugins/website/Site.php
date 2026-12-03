@@ -214,7 +214,6 @@ class Site extends SiteModule
                 $assign['website'] = $this->settings('website');
                 $assign['setting'] = $this->settings('settings');
         
-                $this->tpl->set('page', ['title' => $assign['title'], 'desc' => $assign['desc']]);
                 $this->tpl->set('website', $assign);                
                 
             } else {
@@ -422,7 +421,7 @@ class Site extends SiteModule
 
     public function _generateRSS()
     {
-        header('Content-type: application/xml');
+        header('Content-type: application/xml; charset=utf-8');
         $this->setTemplate(false);
 
         $rows = $this->db('mlite_news')

@@ -2625,12 +2625,29 @@ CREATE TABLE `mlite_notifications` (
 CREATE TABLE `mlite_odontogram` (
   `id` int NOT NULL AUTO_INCREMENT,
   `no_rkm_medis` text NOT NULL,
+  `no_rawat` varchar(17) DEFAULT NULL,
   `pemeriksaan` text,
   `kondisi` text,
   `catatan` text,
   `id_user` text NOT NULL,
   `tgl_input` text NOT NULL,
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  KEY `no_rawat` (`no_rawat`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
+
+
+CREATE TABLE `mlite_peta_mukosa_rongga_mulut` (
+  `no_rawat` varchar(17) NOT NULL,
+  `tanggal` datetime NOT NULL,
+  `kelainan` text,
+  `gambar` text,
+  `catatan` text,
+  `regio` text,
+  `nip` varchar(20) NOT NULL,
+  PRIMARY KEY (`no_rawat`),
+  KEY `nip` (`nip`),
+  CONSTRAINT `mlite_peta_mukosa_rongga_mulut_ibfk_1` FOREIGN KEY (`no_rawat`) REFERENCES `reg_periksa` (`no_rawat`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `mlite_peta_mukosa_rongga_mulut_ibfk_2` FOREIGN KEY (`nip`) REFERENCES `petugas` (`nip`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 
@@ -3153,7 +3170,7 @@ INSERT INTO `mlite_settings` VALUES ("1","settings","logo","uploads/settings/log
 ("31","settings","admin_mode","complex"),
 ("32","settings","input_kasir","tidak"),
 ("33","settings","editor","wysiwyg"),
-("34","settings","version","6.4.2"),
+("34","settings","version","6.5.2"),
 ("35","settings","update_check",""),
 ("36","settings","update_changelog",""),
 ("37","settings","update_version","0"),
@@ -3401,6 +3418,25 @@ CREATE TABLE `mlite_surat_sakit` (
   `lama_huruf` varchar(100) DEFAULT NULL,
   `tanggal_mulai` varchar(100) DEFAULT NULL,
   `tanggal_selesai` varchar(100) DEFAULT NULL,
+  `dokter` varchar(100) DEFAULT NULL,
+  `petugas` varchar(100) DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
+
+
+CREATE TABLE `mlite_surat_perawatan` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `nomor_surat` varchar(100) DEFAULT NULL,
+  `no_rawat` varchar(100) DEFAULT NULL,
+  `no_rkm_medis` varchar(100) DEFAULT NULL,
+  `nm_pasien` varchar(100) DEFAULT NULL,
+  `tgl_lahir` varchar(100) DEFAULT NULL,
+  `umur` varchar(100) DEFAULT NULL,
+  `jk` varchar(100) DEFAULT NULL,
+  `alamat` TEXT DEFAULT NULL,
+  `tanggal_perawatan` varchar(100) DEFAULT NULL,
+  `diagnosa` varchar(100) DEFAULT NULL,
+  `keperluan` varchar(250) DEFAULT NULL,
   `dokter` varchar(100) DEFAULT NULL,
   `petugas` varchar(100) DEFAULT NULL,
   PRIMARY KEY (`id`)
