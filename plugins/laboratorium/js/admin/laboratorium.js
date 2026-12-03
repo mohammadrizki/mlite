@@ -338,133 +338,63 @@ $("#display").on("click", ".sep", function(event){
 });
 
 
-$('#manage').on('click', '#submit_periode_rawat_jalan', function(event){
-  var baseURL = mlite.url + '/' + mlite.admin;
-  event.preventDefault();
-  var url    = baseURL + '/laboratorium/display?t=' + mlite.token;
-  var periode_rawat_jalan  = $('input:text[name=periode_rawat_jalan]').val();
-  var periode_rawat_jalan_akhir  = $('input:text[name=periode_rawat_jalan_akhir]').val();
-  var status  = $('input:hidden[name=status]').val();
+const labPeriodForm = document.getElementById('lab-period-form');
 
-  if(periode_rawat_jalan == '') {
-    alert('Tanggal awal masih kosong!')
-  }
-  if(periode_rawat_jalan_akhir == '') {
-    alert('Tanggal akhir masih kosong!')
-  }
+if (labPeriodForm) {
+  const accordion = document.getElementById('lab-period-accordion');
+  const openButton = document.getElementById('lab-open-period');
+  const error = document.getElementById('lab-period-error');
+  const startDate = labPeriodForm.elements.namedItem('periode_rawat_jalan');
+  const endDate = labPeriodForm.elements.namedItem('periode_rawat_jalan_akhir');
+  let request = null;
 
-  $.post(url, {periode_rawat_jalan: periode_rawat_jalan, periode_rawat_jalan_akhir: periode_rawat_jalan_akhir, status: status} ,function(data) {
-    console.log(data);
-  // tampilkan data
-    $("#form").show();
-    $("#display").html(data).show();
-    $("#form_rincian").hide();
-    $("#form_soap").hide();
-    $("#form_sep").hide();
-    $("#notif").hide();
-    $("#rincian").hide();
-    $("#sep").hide();
-    $("#soap").hide();
-    $('.periode_rawat_jalan').datetimepicker('remove');
+  accordion.addEventListener('toggle', () => {
+    if (accordion.open) return;
+    request?.abort();
+    error.hidden = true;
   });
-
-});
-
-$('#manage').on('click', '#belum_periode_rawat_jalan', function(event){
-  var baseURL = mlite.url + '/' + mlite.admin;
-  event.preventDefault();
-  var url    = baseURL + '/laboratorium/display?t=' + mlite.token;
-  var periode_rawat_jalan  = $('input:text[name=periode_rawat_jalan]').val();
-  var periode_rawat_jalan_akhir  = $('input:text[name=periode_rawat_jalan_akhir]').val();
-  var status_periksa = 'belum';
-  var status  = $('input:hidden[name=status]').val();
-
-  if(periode_rawat_jalan == '') {
-    alert('Tanggal awal masih kosong!')
-  }
-  if(periode_rawat_jalan_akhir == '') {
-    alert('Tanggal akhir masih kosong!')
-  }
-
-  $.post(url, {periode_rawat_jalan: periode_rawat_jalan, periode_rawat_jalan_akhir: periode_rawat_jalan_akhir, status_periksa: status_periksa, status: status } ,function(data) {
-  // tampilkan data
-    $("#form").show();
-    $("#display").html(data).show();
-    $("#form_rincian").hide();
-    $("#form_soap").hide();
-    $("#form_sep").hide();
-    $("#notif").hide();
-    $("#rincian").hide();
-    $("#sep").hide();
-    $("#soap").hide();
-    $('.periode_rawat_jalan').datetimepicker('remove');
+  document.addEventListener('click', event => {
+    if (accordion.open && !accordion.contains(event.target)) accordion.open = false;
   });
-
-});
-
-$('#manage').on('click', '#selesai_periode_rawat_jalan', function(event){
-  var baseURL = mlite.url + '/' + mlite.admin;
-  event.preventDefault();
-  var url    = baseURL + '/laboratorium/display?t=' + mlite.token;
-  var periode_rawat_jalan  = $('input:text[name=periode_rawat_jalan]').val();
-  var periode_rawat_jalan_akhir  = $('input:text[name=periode_rawat_jalan_akhir]').val();
-  var status_periksa = 'selesai';
-  var status  = $('input:hidden[name=status]').val();
-
-  if(periode_rawat_jalan == '') {
-    alert('Tanggal awal masih kosong!')
-  }
-  if(periode_rawat_jalan_akhir == '') {
-    alert('Tanggal akhir masih kosong!')
-  }
-
-  $.post(url, {periode_rawat_jalan: periode_rawat_jalan, periode_rawat_jalan_akhir: periode_rawat_jalan_akhir, status_periksa: status_periksa, status: status} ,function(data) {
-  // tampilkan data
-    $("#form").show();
-    $("#display").html(data).show();
-    $("#form_rincian").hide();
-    $("#form_soap").hide();
-    $("#form_sep").hide();
-    $("#notif").hide();
-    $("#rincian").hide();
-    $("#sep").hide();
-    $("#soap").hide();
-    $('.periode_rawat_jalan').datetimepicker('remove');
+  accordion.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !accordion.open || event.defaultPrevented) return;
+    event.preventDefault();
+    accordion.open = false;
+    openButton.focus();
   });
+  startDate.addEventListener('input', () => endDate.setCustomValidity(''));
+  endDate.addEventListener('input', () => endDate.setCustomValidity(''));
 
-});
+  labPeriodForm.addEventListener('submit', event => {
+    event.preventDefault();
+    if (request) return;
 
-$('#manage').on('click', '#lunas_periode_rawat_jalan', function(event){
-  var baseURL = mlite.url + '/' + mlite.admin;
-  event.preventDefault();
-  var url    = baseURL + '/laboratorium/display?t=' + mlite.token;
-  var periode_rawat_jalan  = $('input:text[name=periode_rawat_jalan]').val();
-  var periode_rawat_jalan_akhir  = $('input:text[name=periode_rawat_jalan_akhir]').val();
-  var status_periksa = 'lunas';
-  var status  = $('input:hidden[name=status]').val();
+    endDate.setCustomValidity(endDate.value < startDate.value ? 'Tanggal akhir harus sama dengan atau setelah tanggal awal.' : '');
+    if (!labPeriodForm.reportValidity()) return;
 
-  if(periode_rawat_jalan == '') {
-    alert('Tanggal awal masih kosong!')
-  }
-  if(periode_rawat_jalan_akhir == '') {
-    alert('Tanggal akhir masih kosong!')
-  }
-
-  $.post(url, {periode_rawat_jalan: periode_rawat_jalan, periode_rawat_jalan_akhir: periode_rawat_jalan_akhir, status_periksa: status_periksa, status: status} ,function(data) {
-  // tampilkan data
-    $("#form").show();
-    $("#display").html(data).show();
-    $("#form_rincian").hide();
-    $("#form_soap").hide();
-    $("#form_sep").hide();
-    $("#notif").hide();
-    $("#rincian").hide();
-    $("#sep").hide();
-    $("#soap").hide();
-    $('.periode_rawat_jalan').datetimepicker('remove');
+    error.hidden = true;
+    const buttons = labPeriodForm.querySelectorAll('button[type="submit"]');
+    buttons.forEach(button => { button.disabled = true; });
+    const url = mlite.url + '/' + mlite.admin + '/laboratorium/display?t=' + mlite.token;
+    request = $.post(url, {
+      periode_rawat_jalan: startDate.value,
+      periode_rawat_jalan_akhir: endDate.value,
+      status: labPeriodForm.elements.namedItem('status').value,
+      status_periksa: event.submitter?.value ?? ''
+    }).done(data => {
+      $('#form').show();
+      $('#laboratorium').html(data);
+      $('#form_rincian, #form_soap, #form_sep, #notif, #rincian, #sep, #soap').hide();
+      accordion.open = false;
+      openButton.focus();
+    }).fail((_xhr, status) => {
+      error.hidden = status === 'abort';
+    }).always(() => {
+      request = null;
+      buttons.forEach(button => { button.disabled = false; });
+    });
   });
-
-});
+}
 
 // tombol batal diklik
 $("#form_rincian").on("click", "#selesai", function(event){

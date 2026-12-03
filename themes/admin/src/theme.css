@@ -7,6 +7,7 @@
 @source "../../../plugins/dashboard/view/admin/main.html";
 @source "../../../plugins/master/view/admin/lab.report-builder.html";
 @source "../../../plugins/kepegawaian/view/admin/manage.html";
+@source "../../../plugins/laboratorium/view/admin/manage.html";
 
 html:has(> body.mlite-workspace) {
     --workspace-top: calc(54px + env(safe-area-inset-top, 0px));
@@ -439,7 +440,6 @@ body.mlite-workspace {
 .mlite-module-actions {
     @apply tw:flex tw:flex-wrap tw:items-center tw:gap-2;
 }
-.mlite-module-period > .dropdown-menu { min-width: 175px; }
 
 .mlite-module .form-control {
     border-color: #b9c8d6;
@@ -598,6 +598,36 @@ body.mlite-workspace {
 .lab-workspace-toolbar,
 .lab-workspace-context { justify-content: space-between; }
 .lab-workspace-toolbar { padding: 14px 16px; gap: 12px; }
+.lab-visit-toolbar .lab-workspace-actions, #lab-period-accordion { position: relative; }
+.lab-period-popover {
+    position: absolute;
+    z-index: 12;
+    inset-block-start: calc(100% + 0.375rem);
+    inset-inline-end: 0;
+    width: min(352px, calc(100vw - 24px));
+    padding: 10px 8px;
+}
+.lab-period-dates {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 152px), 1fr));
+    gap: 8px;
+}
+.lab-period-dates input[type="date"] {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding-inline: 6px;
+}
+.lab-period-options button {
+    @apply tw:block tw:w-full tw:rounded-sm tw:border-0 tw:bg-transparent tw:px-2 tw:py-2 tw:text-start tw:text-slate-700;
+}
+.lab-period-options button:hover { @apply tw:bg-slate-100; }
+.lab-period-options button:focus-visible { @apply tw:bg-slate-100 tw:outline-2 tw:outline-blue-600; }
+.lab-period-options button:disabled { @apply tw:opacity-50; }
+@media (max-width: 640px) {
+    #lab-period-accordion { position: static; }
+    .lab-period-popover { inset-inline: 0 auto; max-width: 100%; }
+}
 .lab-workspace-toolbar h3 { margin: 0; font-size: 19px; font-weight: 650; }
 #lab-treatment-summary p {
     margin: 4px 0 0;
@@ -797,10 +827,6 @@ body.mlite-workspace {
     border-color: var(--visit-tab-edge) var(--visit-tab-edge) var(--attached-surface);
     color: var(--visit-tab-ink);
 }
-.lab-module-workspace .lab-period-menu { width: min(225px, 85vw); padding: 10px; }
-.lab-period-menu label { display: block; margin-top: 6px; }
-.lab-period-actions { margin-top: 9px; }
-.lab-period-actions .btn { text-align: start; }
 .lab-module-workspace .table > tbody > tr > * { border-color: var(--lab-divider); }
 .lab-module-workspace #rincian:not(:empty) { margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--lab-divider); }
 .lab-module-workspace #rincian .table-bordered { border: 0; }

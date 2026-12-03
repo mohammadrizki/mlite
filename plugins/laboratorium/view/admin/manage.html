@@ -1,5 +1,5 @@
 <div class="mlite-module lab-workspace lab-module-workspace" id="manage">
-  <header class="lab-workspace-toolbar">
+  <header class="lab-workspace-toolbar lab-visit-toolbar">
     <h3>Daftar Kunjungan</h3>
     <div class="lab-workspace-actions">
       <a class="btn btn-default btn-sm" href="{?=url([ADMIN,'laboratorium','rekaprujukan'])?}">
@@ -10,24 +10,32 @@
         <i class="fa fa-cog" aria-hidden="true"></i> Pengaturan Laboratorium
       </a>
       {/if}
-      <div class="btn-group mlite-module-period">
-        <button type="button" class="btn btn-primary btn-sm dropdown-toggle" data-toggle="dropdown" aria-expanded="false">
-          <i class="fa fa-calendar" aria-hidden="true"></i> Periode <span class="caret" aria-hidden="true"></span>
-        </button>
-        <div class="dropdown-menu dropdown-menu-right lab-period-menu">
-          <input type="hidden" name="status" value="{?=isset_or($type)?}">
-          <label for="periode_rawat_jalan">Dari</label>
-          <input type="text" id="periode_rawat_jalan" class="form-control periode_rawat_jalan" name="periode_rawat_jalan" required>
-          <label for="periode_rawat_jalan_akhir">Sampai</label>
-          <input type="text" id="periode_rawat_jalan_akhir" class="form-control periode_rawat_jalan" name="periode_rawat_jalan_akhir" required>
-          <div class="lab-period-actions">
-            <button type="button" id="submit_periode_rawat_jalan" class="btn btn-default btn-block">Semua</button>
-            <button type="button" id="belum_periode_rawat_jalan" class="btn btn-default btn-block">{if: $type == 'ranap'}Dirawat{else}Belum Diperiksa{/if}</button>
-            <button type="button" id="selesai_periode_rawat_jalan" class="btn btn-default btn-block">{if: $type == 'ranap'}Tanggal Masuk{else}Selesai Diperiksa{/if}</button>
-            <button type="button" id="lunas_periode_rawat_jalan" class="btn btn-default btn-block">{if: $type == 'ranap'}Tanggal Pulang{else}Sudah Bayar{/if}</button>
+      <details id="lab-period-accordion" class="tw:group tw:max-w-full">
+        <summary id="lab-open-period" class="btn btn-primary btn-sm tw:cursor-pointer tw:list-none" aria-controls="lab-period-form">
+          <i class="fa fa-calendar" aria-hidden="true"></i> Periode
+          <i class="fa fa-chevron-down tw:ml-1 tw:group-open:rotate-180" aria-hidden="true"></i>
+        </summary>
+        <form id="lab-period-form" class="lab-period-popover tw:rounded-lg tw:border tw:border-solid tw:border-slate-200 tw:bg-white tw:shadow-lg">
+          <input type="hidden" name="status" value="{$type}">
+          <div class="lab-period-dates">
+            <div>
+              <label for="periode_rawat_jalan">Dari</label>
+              <input type="date" id="periode_rawat_jalan" class="form-control" name="periode_rawat_jalan" value="{?=date('Y-m-d')?}" required>
+            </div>
+            <div>
+              <label for="periode_rawat_jalan_akhir">Sampai</label>
+              <input type="date" id="periode_rawat_jalan_akhir" class="form-control" name="periode_rawat_jalan_akhir" value="{?=date('Y-m-d')?}" required>
+            </div>
           </div>
-        </div>
-      </div>
+          <p id="lab-period-error" role="alert" class="tw:mt-3 tw:text-red-700" hidden>Daftar kunjungan gagal dimuat. Coba lagi.</p>
+          <div class="lab-period-options tw:mt-3 tw:border-t tw:border-solid tw:border-slate-200 tw:pt-2">
+            <button type="submit" name="status_periksa" value="">Semua</button>
+            <button type="submit" name="status_periksa" value="belum">{if: $type == 'ranap'}Dirawat{else}Belum Diperiksa{/if}</button>
+            <button type="submit" name="status_periksa" value="selesai">{if: $type == 'ranap'}Tanggal Masuk{else}Selesai Diperiksa{/if}</button>
+            <button type="submit" name="status_periksa" value="lunas">{if: $type == 'ranap'}Tanggal Pulang{else}Sudah Bayar{/if}</button>
+          </div>
+        </form>
+      </details>
     </div>
   </header>
   <ul class="nav nav-tabs mlite-visit-tabs" aria-label="Jenis kunjungan">
@@ -66,12 +74,3 @@
     </div>
   </div>
 </div>
-<script type="text/javascript">
-   $(function () {
-       $('.periode_rawat_jalan').datetimepicker({
-         defaultDate: '{?=date('Y-m-d')?}',
-         format: 'YYYY-MM-DD',
-         locale: 'id'
-       });
-   });
-</script>
