@@ -1,5 +1,5 @@
 <div class="table-responsive no-margin">
-  <table class="table table-striped no-margin">
+  <table class="table lab-workflow-table no-margin">
     <thead>
       <tr>
         <th>Kode</th>
@@ -18,9 +18,9 @@
         <td>{$value.Component}</td>
         <td>{$value.System}</td>
         <td class="text-right">
-          <div class="btn-group">
-            <button class="btn btn-default btn-xs edit" data-code="{$value.Code}">Edit</button>
-            <button class="btn btn-danger btn-xs hapus" data-code="{$value.Code}">Hapus</button>
+          <div class="lab-action-group">
+            <button class="btn lab-action lab-action-edit edit" aria-label="Sunting LOINC" title="Sunting LOINC" data-code="{$value.Code}"><i class="fa fa-pencil" aria-hidden="true"></i></button>
+            <button class="btn lab-action lab-action-delete hapus" aria-label="Hapus LOINC" title="Hapus LOINC" data-code="{$value.Code}"><i class="fa fa-trash" aria-hidden="true"></i></button>
           </div>
         </td>
       </tr>

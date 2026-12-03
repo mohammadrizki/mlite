@@ -1,6 +1,5 @@
-<div id="display">
   <div class="table-responsive no-margin">
-    <table class="table table-striped no-padding">
+    <table class="table lab-workflow-table">
       <thead>
         <tr>
           <th>Kode Dokter</th>
@@ -8,22 +7,26 @@
           <th>Spesialis</th>
           <th>Alamat</th>
           <th>Nomor SIP</th>
+          <th scope="col" class="text-right">Aksi</th>
         </tr>
       </thead>
       <tbody>
         {if: $dokter.list}
         {loop: $dokter.list}
-        <tr class="edit" data-kd_dokter="{$value.kd_dokter}">
+        <tr>
           <td>{$value.kd_dokter}</td>
           <td>{$value.nm_dokter}</td>
           <td>{$value.nm_sps}</td>
           <td>{$value.almt_tgl}</td>
           <td>{$value.no_ijn_praktek}</td>
+          <td class="text-right">
+            <button type="button" class="btn lab-action lab-action-edit edit" data-kd_dokter="{$value.kd_dokter}" aria-label="Sunting dokter" title="Sunting dokter"><i class="fa fa-pencil" aria-hidden="true"></i></button>
+          </td>
         </tr>
         {/loop}
         {else}
         <tr>
-          <td colspan="5" class="text-center">Tidak ada data dokter.</td>
+          <td colspan="6" class="text-center">Tidak ada data dokter.</td>
         </tr>
         {/if}
       </tbody>
@@ -80,7 +83,6 @@
       </ul>
     </div>
   </nav>
-</div>
 <script type="text/javascript">
   $(".alert-dismissible").fadeTo(3000, 500).slideUp(500);
 </script>

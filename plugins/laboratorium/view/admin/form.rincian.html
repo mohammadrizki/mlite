@@ -1,8 +1,9 @@
-<div id="form_rincian">
+<div id="form_rincian" class="lab-workflow-form lab-exam-form">
+  <div class="col-md-12"><h4 class="lab-form-heading">Input Pemeriksaan</h4></div>
   <div class="col-md-12 lab-save-feedback" style="display:none"></div>
   <div class="col-md-6">
-    <div class="panel panel-default">
-      <div class="panel-body">
+    <div class="lab-workflow-fields">
+      <div class="lab-workflow-fields-body">
         <div class="form-horizontal">
           <div class="form-group">
             <label for="tgl_perawatan" class="col-sm-3 control-label">Tanggal</label>
@@ -40,8 +41,8 @@
   </div>
   <div class="col-md-6">
     <div id="layanan"></div>
-    <div class="panel panel-default">
-      <div class="panel-body">
+    <div class="lab-workflow-fields">
+      <div class="lab-workflow-fields-body">
         <div class="form-horizontal">
           <div class="form-group">
             <label for="id_pasien" class="col-sm-3 control-label">Nomor RM</label>
@@ -78,7 +79,7 @@
             <label for="" class="col-sm-3 control-label">Nama Dokter</label>
             <div class="col-sm-6">
               <input type="text" name="nama_provider" id="nama_provider" class="form-control" value="">
-              <ul class="list-group" id="kode_providerList" style="z-index:1000;position:absolute;width:100%;"></ul>
+              <ul id="kode_providerList" class="list-group lab-provider-results"></ul>
             </div>
             <label for="" class="col-sm-1 control-label">Kode</label>
             <div class="col-sm-2">
@@ -86,7 +87,7 @@
             </div>
           </div>
           <div class="form-group">
-            <label for="lab-performer" class="col-sm-3 control-label">Pelaksana</label>
+            <label for="lab-performer" class="col-sm-3 control-label">Pengerjaan</label>
             <div class="col-sm-9">
               <select id="lab-performer" name="performer" class="form-control">
                 <option value="default">Ikuti default tindakan</option>
@@ -96,11 +97,11 @@
                 {/loop}
               </select>
               {if: !$lab_partners}
-              <p class="help-block">Tambahkan laboratorium mitra aktif di Master Data untuk memakai Rujuk Eksternal.</p>
+              <p class="help-block">Tambahkan mitra aktif melalui Pengaturan Laboratorium untuk memakai Rujuk Eksternal.</p>
               {/if}
             </div>
           </div>
-          <div class="m-t-xl">
+          <div class="lab-workflow-actions">
             <button type="button" name="button" class="btn btn-primary" id="simpan_rincian" {if: $this->core->checkPermission($this->core->getUserInfo('username'), 'can_create', 'laboratorium') == false}disabled{/if}><i class="fa fa-save"></i><span class="hidden-xs"> Masukkan Rincian</span></button>
             <button type="button" name="button" class="btn btn-success" id="selesai"><i class="fa fa-check"></i><span
                 class="hidden-xs"> Selesai</span></button>

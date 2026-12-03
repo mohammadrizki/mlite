@@ -1986,7 +1986,7 @@ class Admin extends AdminModule
     $this->core->addCSS(url('assets/jscripts/lightbox/lightbox.min.css'));
     $this->core->addJS(url('assets/jscripts/moment-with-locales.js'));
     $this->core->addJS(url('assets/jscripts/bootstrap-datetimepicker.js'));
-    $this->core->addJS(url([ADMIN, 'pasien', 'javascript']), 'footer');
+    $this->core->addJS(url([ADMIN, 'pasien', 'javascript']) . '&v=2', 'footer');
   }
 
   public function getSettings()

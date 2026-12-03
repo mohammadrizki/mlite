@@ -3232,5 +3232,6 @@ switch ($version) {
 (require __DIR__ . '/migrations/laboratorium-tipe.php')($this->core->db()->pdo());
 
 (require __DIR__ . '/migrations/laboratorium-urutan.php')($this->core->db()->pdo());
+(require __DIR__ . '/migrations/laboratorium-format.php')($this->core->db()->pdo());
 
 return $return;

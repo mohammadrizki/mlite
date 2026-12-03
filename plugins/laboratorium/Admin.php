@@ -85,12 +85,32 @@ class Admin extends AdminModule
     }
   }
 
+  private function canReadLabMaster(): bool
+  {
+    $access = (string) $this->core->getUserInfo('access');
+    return ($access === 'all' || in_array('master', explode(',', $access), true))
+      && $this->core->checkPermission($this->core->getUserInfo('username'), 'can_read', 'master');
+  }
+
   public function navigation()
   {
-    return [
-      'Kelola' => 'manage',
+    $items = [
+      'Daftar Kunjungan' => 'manage',
       'Rekap Rujukan Eksternal' => 'rekaprujukan',
     ];
+    if ($this->canReadLabMaster()) {
+      $items['Pengaturan Laboratorium'] = 'pengaturan';
+    }
+    return $items;
+  }
+
+  public function getPengaturan()
+  {
+    if (!$this->canReadLabMaster()) {
+      http_response_code(403);
+      exit('Anda tidak memiliki izin melihat pengaturan laboratorium.');
+    }
+    redirect(url([ADMIN, 'master', 'pengaturanlab']));
   }
 
   public function getRekapRujukan()
@@ -649,7 +669,7 @@ class Admin extends AdminModule
     }
     $cek_vclaim = $this->db('mlite_modules')->where('dir', 'vclaim')->oneArray();
     $this->_Display($tgl_kunjungan, $tgl_kunjungan_akhir, $status_periksa, $status_pulang, $status_bayar, $type);
-    return $this->draw('manage.html', ['rawat_jalan' => htmlspecialchars_array($this->assign), 'lab_partners' => $this->tpl->noParse_array(htmlspecialchars_array(array_filter($this->labResults()->partners(), static fn($partner) => (int) $partner['aktif'] === 1))), 'cek_vclaim' => htmlspecialchars_array($cek_vclaim), 'type' => $type, 'no_rawat_baru' => '', 'no_reg_baru' => '']);
+    return $this->draw('manage.html', ['show_lab_settings' => $this->canReadLabMaster(), 'rawat_jalan' => htmlspecialchars_array($this->assign), 'lab_partners' => $this->tpl->noParse_array(htmlspecialchars_array(array_filter($this->labResults()->partners(), static fn($partner) => (int) $partner['aktif'] === 1))), 'cek_vclaim' => htmlspecialchars_array($cek_vclaim), 'type' => $type, 'no_rawat_baru' => '', 'no_reg_baru' => '']);
   }
 
   public function anyDisplay()
@@ -1295,11 +1315,13 @@ class Admin extends AdminModule
 
     echo $this->draw('cetakhasil.html', [
       'institution_header' => $this->core->setPrintHeader('laboratorium_hasil'),
+      'show_report_actions' => true,
     ]);
 
     $logoData = \Systems\Lib\PrintLayout::logoBase64((string) ($settings['logo'] ?? ''));
     $html = $this->draw('cetakhasil.html', [
       'institution_header' => $this->core->setPrintHeader(logoSource: $logoData !== '' ? 'data:image/png;base64,' . $logoData : ''),
+      'show_report_actions' => false,
     ], electronic: true);
 
     /* ===============================
@@ -1652,7 +1674,7 @@ class Admin extends AdminModule
         $pdo->commit();
         $this->saveResponse(200, 'Hasil sudah difinalkan.');
       }
-      $exam += $lab->first('SELECT nm_perawatan, urutan_laporan FROM jns_perawatan_lab WHERE kd_jenis_prw = ?', [$exam['kd_jenis_prw']]) ?? ['nm_perawatan' => ''];
+      $exam += $lab->first('SELECT nm_perawatan, urutan_laporan, tipe_pemeriksaan, format_nama FROM jns_perawatan_lab WHERE kd_jenis_prw = ?', [$exam['kd_jenis_prw']]) ?? ['nm_perawatan' => ''];
       $patient = $lab->first('SELECT p.tgl_lahir, p.jk FROM pasien p JOIN reg_periksa r ON r.no_rkm_medis = p.no_rkm_medis WHERE r.no_rawat = ?', [$exam['no_rawat']]);
       $details = $this->labResultRows($exam);
       if (!$patient || !$details) {

@@ -1,28 +1,15 @@
-<div id="form">
-  <div class="row col-md-6 m-r-md">
-    <div class="panel panel-default">
-      <div class="panel-body">
-        <div class="form-horizontal">
-          <input type="hidden" id="id" name="id" value="{$snomed.form.id}">
-          <div class="form-group">
-            <label for="" class="col-sm-3 control-label">Kode</label>
-            <div class="col-sm-9">
-              <input type="text" id="kode" name="kode" class="form-control" value="{$snomed.form.kode}" {if: !empty($snomed.form.kode)}disabled{/if}>
-            </div>
-          </div>
-          <div class="form-group">
-            <label for="" class="col-sm-3 control-label">Istilah</label>
-            <div class="col-sm-9">
-              <textarea name="istilah" class="form-control" rows="3">{$snomed.form.istilah}</textarea>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="m-b-xl clearfix">
-      <button type="button" name="button" class="btn btn-primary" id="simpan"><i class="fa fa-save"></i><span class="hidden-xs"> Simpan</span></button>
-      <button type="button" name="button" class="btn btn-danger" id="hapus"><i class="fa fa-trash"></i><span class="hidden-xs"> Hapus</span></button>
-      <button type="button" name="button" class="btn btn-warning" id="batal"><i class="fa fa-close"></i><span class="hidden-xs"> Batal</span></button>
-    </div>
+<div class="lab-workflow-form lab-catalog-form">
+  <input type="hidden" id="id" name="id" value="{$snomed.form.id}">
+  <div class="form-group">
+    <label for="kode">Kode</label>
+    <input type="text" id="kode" name="kode" class="form-control" value="{$snomed.form.kode}" {if: !empty($snomed.form.kode)}readonly{/if}>
+  </div>
+  <div class="form-group">
+    <label for="snomed-istilah">Istilah</label>
+    <textarea id="snomed-istilah" name="istilah" class="form-control" rows="3">{$snomed.form.istilah}</textarea>
+  </div>
+  <div class="lab-workflow-actions">
+    <button type="button" class="btn btn-primary" id="simpan" aria-label="Simpan" title="Simpan"><i class="fa fa-save" aria-hidden="true"></i> Simpan</button>
+    <button type="button" class="btn btn-default" id="batal" aria-label="Batal" title="Batal"><i class="fa fa-times" aria-hidden="true"></i> Batal</button>
   </div>
 </div>

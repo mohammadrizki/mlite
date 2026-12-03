@@ -3,7 +3,7 @@
   if (!root) return;
   const find = (id) => document.getElementById(id);
   const decoded = Uint8Array.from(atob(root.dataset.config), character => character.charCodeAt(0));
-  const { parameters, configs, treatment, partners, tariffFields, panelTariffFields, examTypes, treatments, categories, payers, classes, filters } = JSON.parse(new TextDecoder().decode(decoded));
+  const { parameters, configs, treatment, partners, tariffFields, panelTariffFields, examTypes, treatments, categories, payers, classes, filters, suggestedCode } = JSON.parse(new TextDecoder().decode(decoded));
   const resultTypes = {legacy: 'Teks lama', number: 'Kuantitatif', choice: 'Kualitatif', text: 'Deskriptif'};
   const sexes = {all: 'Semua', L: 'Laki-laki', P: 'Perempuan'};
   const units = {days: 'hari', months: 'bulan', years: 'tahun'};
@@ -44,6 +44,232 @@
     return node;
   }
 
+  const scripts = {
+    superscript: Object.fromEntries([...'0123456789+-=()in'].map((char, i) => [char, [...'⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁱⁿ'][i]])),
+    subscript: Object.fromEntries([...'0123456789+-=()aeoxhklmnpst'].map((char, i) => [char, [...'₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎ₐₑₒₓₕₖₗₘₙₚₛₜ'][i]])),
+  };
+
+  const formatRibbon = find('lab-format-ribbon');
+  const formatTarget = find('lab-format-target');
+  const formatStatus = find('lab-format-status');
+  let formatControl = null;
+  const textFormats = new WeakMap();
+
+  function styledText(text, format) {
+    const fragment = document.createDocumentFragment();
+    const chars = [...(text ?? '')];
+    let offset = 0;
+    for (const run of (format?.length === chars.length ? format.match(/0+|1+|2+|3+/g) : null) || ['0'.repeat(chars.length)]) {
+      const chunk = chars.slice(offset, offset + run.length).join('');
+      let node = document.createTextNode(chunk);
+      if (Number(run[0]) & 1) {
+        const strong = element('strong');
+        strong.append(node);
+        node = strong;
+      }
+      if (Number(run[0]) & 2) {
+        const em = element('em');
+        em.append(node);
+        node = em;
+      }
+      fragment.append(node);
+      offset += run.length;
+    }
+    return fragment;
+  }
+
+  function savedFormat(control) {
+    syncTextFormat(control);
+    const text = control.value;
+    const trimmed = text.replace(/^[ \t\r\n\v\0]+|[ \t\r\n\v\0]+$/g, '');
+    const start = trimmed ? [...text.slice(0, text.indexOf(trimmed))].length : 0;
+    return textFormats.get(control).mask.slice(start, start + [...trimmed].length);
+  }
+
+  function updateTextPreview(control) {
+    const {mask, preview} = textFormats.get(control);
+    preview.hidden = !/[1-3]/.test(mask);
+    preview.replaceChildren(styledText(control.value, mask));
+  }
+
+  function syncTextFormat(control) {
+    const state = textFormats.get(control);
+    if (state.value === control.value) return;
+    const old = [...state.value];
+    const next = [...control.value];
+    let start = 0;
+    let suffix = 0;
+    while (start < Math.min(old.length, next.length) && old[start] === next[start]) start++;
+    while (suffix < Math.min(old.length, next.length) - start && old[old.length - suffix - 1] === next[next.length - suffix - 1]) suffix++;
+    state.mask = state.mask.slice(0, start) + '0'.repeat(next.length - start - suffix) + (suffix ? state.mask.slice(-suffix) : '');
+    state.value = control.value;
+  }
+
+  function toggleTextStyle(flag) {
+    const control = formatControl;
+    if (!control?.isConnected) return;
+    const start = [...control.value.slice(0, control.selectionStart)].length;
+    const end = [...control.value.slice(0, control.selectionEnd)].length;
+    if (start === end) {
+      formatStatus.textContent = 'Sorot teks yang ingin diformat.';
+      control.focus();
+      return;
+    }
+    const state = textFormats.get(control);
+    const selection = [...state.mask.slice(start, end)].map(Number);
+    const remove = selection.every(style => style & flag);
+    state.mask = state.mask.slice(0, start) +
+      selection.map(style => remove ? (style & ~flag) : (style | flag)).join('') + state.mask.slice(end);
+    formatStatus.textContent = '';
+    updateTextPreview(control);
+    control.focus();
+  }
+
+  function closeFormatRibbon(container) {
+    if (!formatControl || !container.contains(formatControl)) return;
+    formatControl = null;
+    closeSymbolMenu();
+    formatRibbon.hidden = true;
+    formatTarget.textContent = '';
+    formatStatus.textContent = '';
+  }
+
+  function labTextField(control, label, visibleLabel = false, initialFormat = '') {
+    const length = [...control.value].length;
+    const preview = element('div', '', 'lab-formatted-preview');
+    const wrapper = element('div');
+    preview.setAttribute('aria-label', 'Pratinjau format ' + label);
+    textFormats.set(control, {
+      value: control.value,
+      mask: /^[0-3]+$/.test(initialFormat) && initialFormat.length === length ? initialFormat : '0'.repeat(length),
+      preview,
+    });
+    wrapper.append(visibleLabel ? labelled(label, control) : control, preview);
+    updateTextPreview(control);
+    control.setAttribute('aria-label', label);
+    control.addEventListener('focus', () => {
+      if (formatControl === control) return;
+      formatControl = control;
+      formatTarget.textContent = label;
+      formatStatus.textContent = '';
+      formatRibbon.hidden = false;
+    });
+    control.addEventListener('input', () => {
+      syncTextFormat(control);
+      updateTextPreview(control);
+      if (formatControl === control) formatStatus.textContent = '';
+    });
+    return wrapper;
+  }
+
+  function replaceFormattedText(control, text, start, end) {
+    if (control.maxLength >= 0 && control.value.length - (end - start) + text.length > control.maxLength) {
+      formatStatus.textContent = 'Maksimal ' + control.maxLength + ' karakter.';
+      control.focus();
+      return;
+    }
+    const state = textFormats.get(control);
+    const from = [...control.value.slice(0, start)].length;
+    const to = [...control.value.slice(0, end)].length;
+    const oldFormat = state.mask.slice(from, to);
+    const newLength = [...text].length;
+    state.mask = state.mask.slice(0, from) + (oldFormat.length === newLength ? oldFormat : '0'.repeat(newLength)) + state.mask.slice(to);
+    control.setRangeText(text, start, end, 'end');
+    state.value = control.value;
+    control.focus();
+    control.dispatchEvent(new Event('input', {bubbles: true}));
+  }
+
+  function formatSelection(kind) {
+    const control = formatControl;
+    if (!control?.isConnected) return;
+    const start = control.selectionStart;
+    const end = control.selectionEnd;
+    if (start === end) {
+      formatStatus.textContent = 'Sorot karakter yang ingin diubah, lalu pilih x² atau x₂.';
+      control.focus();
+      return;
+    }
+    const chars = [...control.value.slice(start, end)];
+    const converted = chars.map(char => scripts[kind][char === '−' ? '-' : char]);
+    if (converted.includes(undefined)) {
+      formatStatus.textContent = 'Pilihan memuat karakter yang tidak punya padanan Unicode. Coba angka atau tanda + dan −.';
+      control.focus();
+      return;
+    }
+    replaceFormattedText(control, converted.join(''), start, end);
+  }
+
+  const formatTools = find('lab-format-tools');
+  function formatButton(text, label, action) {
+    const control = button(text, action);
+    control.title = label;
+    control.setAttribute('aria-label', label);
+    control.addEventListener('mousedown', event => event.preventDefault());
+    return control;
+  }
+
+  const bold = formatButton('B', 'Tebal', () => toggleTextStyle(1));
+  bold.classList.add('lab-format-bold');
+  const italic = formatButton('I', 'Miring', () => toggleTextStyle(2));
+  italic.classList.add('lab-format-italic');
+  formatTools.append(bold, italic,
+    formatButton('x²', 'Superskrip', () => formatSelection('superscript')),
+    formatButton('x₂', 'Subskrip', () => formatSelection('subscript')));
+
+  const symbolPicker = element('div', '', 'lab-symbol-picker');
+  const symbolMenu = element('div', '', 'lab-symbol-menu');
+  symbolMenu.id = 'lab-symbol-menu';
+  symbolMenu.hidden = true;
+  symbolMenu.setAttribute('role', 'group');
+  symbolMenu.setAttribute('aria-label', 'Daftar simbol');
+  const symbolToggle = formatButton('Ω', 'Sisipkan simbol', () => {
+    if (!symbolMenu.hidden) {
+      closeSymbolMenu();
+      return;
+    }
+    symbolMenu.hidden = false;
+    symbolToggle.setAttribute('aria-expanded', 'true');
+    symbolMenu.style.removeProperty('--lab-symbol-shift');
+    const bounds = symbolMenu.getBoundingClientRect();
+    const overflow = Math.max(0, bounds.right - document.documentElement.clientWidth + 8);
+    symbolMenu.style.setProperty('--lab-symbol-shift', '-' + overflow + 'px');
+    symbolMenu.querySelector('button').focus({preventScroll: true});
+  });
+  symbolToggle.setAttribute('aria-expanded', 'false');
+  symbolToggle.setAttribute('aria-controls', symbolMenu.id);
+
+  function closeSymbolMenu(restoreFocus = false) {
+    symbolMenu.hidden = true;
+    symbolToggle.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) symbolToggle.focus();
+  }
+
+  for (const [symbol, label] of Object.entries({
+    'α': 'α · Alfa', 'β': 'β · Beta', 'δ': 'δ · Delta', 'γ': 'γ · Gamma',
+    'µ': 'µ · Mikro', 'µL': 'µL · Mikroliter', 'µg': 'µg · Mikrogram',
+    '×': '× · Kali', '×10³/µL': '×10³/µL', '×10⁶/µL': '×10⁶/µL', '°': '° · Derajat',
+    '±': '± · Plus-minus', '≤': '≤ · Kurang atau sama', '≥': '≥ · Lebih atau sama', '−': '− · Minus',
+  })) {
+    const option = button(label, () => {
+      closeSymbolMenu();
+      const control = formatControl;
+      if (control?.isConnected) replaceFormattedText(control, symbol, control.selectionStart, control.selectionEnd);
+    });
+    symbolMenu.append(option);
+  }
+  document.addEventListener('pointerdown', event => {
+    if (!symbolMenu.hidden && !symbolPicker.contains(event.target)) closeSymbolMenu();
+  });
+  symbolPicker.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !symbolMenu.hidden) {
+      event.preventDefault();
+      closeSymbolMenu(true);
+    }
+  });
+  symbolPicker.append(symbolToggle, symbolMenu);
+  formatTools.append(symbolPicker);
+
   function addRule(rules, rule = {}) {
     const row = element('div', '', 'form-inline well well-sm');
     row.append(
@@ -57,10 +283,13 @@
     rules.append(row);
   }
 
+  const actionColors = {plus: 'add', pencil: 'edit', save: 'save', times: 'cancel', eye: 'view', trash: 'delete'};
+
   function iconButton(icon, label, name, action) {
     const control = button('', action);
+    control.className = 'btn lab-action lab-action-' + actionColors[icon];
     control.title = label;
-    control.setAttribute('aria-label', label + ' ' + name);
+    control.setAttribute('aria-label', name ? label + ' ' + name : label);
     const symbol = element('i', '', 'fa fa-' + icon);
     symbol.setAttribute('aria-hidden', 'true');
     control.append(symbol);
@@ -271,7 +500,7 @@
         const row = group.insertRow();
         row.className = 'lab-main-row';
         row.insertCell().append(handle('parent', item.kd_jenis_prw, item.nm_perawatan), document.createTextNode(item.urutan_laporan ?? '—'));
-        row.insertCell().textContent = item.nm_perawatan;
+        row.insertCell().append(styledText(item.nm_perawatan, item.format_nama));
         row.insertCell().textContent = examTypes[item.tipe_pemeriksaan] || 'Jenis belum ditetapkan';
         row.insertCell().colSpan = 8;
         const open = element('a', 'Buka', 'btn btn-default btn-sm');
@@ -296,6 +525,16 @@
     };
   }
 
+  function payerInput(value, currentLabel = '') {
+    const options = Object.fromEntries(payers.map(item => [item.kd_pj, item.png_jawab]));
+    if (value && !Object.hasOwn(options, value)) options[value] = currentLabel || value;
+    return select({'': 'Pilih penjamin', ...options}, value);
+  }
+
+  function statusInput(value) {
+    return select({'1': 'Aktif', '0': 'Tidak Aktif'}, value);
+  }
+
   function showNewTreatment() {
     if (table.querySelector('.lab-new-treatment')) return;
     const group = element('tbody', '', 'lab-new-treatment');
@@ -310,28 +549,61 @@
     const type = select({'': 'Pilih tipe', ...examTypes}, '');
     type.setAttribute('aria-label', 'Tipe tindakan baru');
     row.insertCell().append(order);
-    row.insertCell().append(name);
+    row.insertCell().append(labTextField(name, 'Nama Tindakan baru'));
     row.insertCell().append(type);
     const details = row.insertCell();
     details.colSpan = 8;
-    const code = input('');
+    const code = input(suggestedCode);
     code.maxLength = 15;
-    const payer = select({'': 'Pilih penjamin', ...Object.fromEntries(payers.map(item => [item.kd_pj, item.png_jawab]))}, '');
+    const payer = payerInput('');
+    const status = statusInput('1');
     const activeCategory = categories.some(item => item.kode === filters.kategori) ? filters.kategori : '';
     const {category, examClass} = classificationInputs(activeCategory, filters.kelas || '-');
-    details.append(labelled('Kode tindakan', code), labelled('Kategori Layanan', category), labelled('Penjamin', payer), labelled('Kelas', examClass));
-    const submit = button('Simpan tindakan', async () => {
-      const response = await save('exam-add', {
-        name: name.value, type: type.value, code: code.value, report_order: order.value,
-        category: category.value, payer: payer.value, class: examClass.value,
-      }, submit);
-      if (response) location.assign(treatmentUrl(response.code, type.value === 'single', {kategori: category.value, kelas: examClass.value}));
+    const identity = element('div', '', 'lab-new-treatment-fields');
+    identity.append(labelled('Kode tindakan', code), labelled('Kategori Layanan', category),
+      labelled('Penjamin', payer), labelled('Kelas', examClass), labelled('Status', status));
+
+    const breakdown = element('fieldset');
+    breakdown.append(element('legend', 'Rincian tarif tindakan'));
+    const tariffGrid = element('div', '', 'lab-new-treatment-fields');
+    const total = input(formatTariff.format(0));
+    total.readOnly = true;
+    const amounts = {};
+    for (const [field, label] of Object.entries(panelTariffFields)) {
+      if (field === 'total_byr') continue;
+      const control = input('0');
+      control.inputMode = 'decimal';
+      amounts[field] = control;
+      tariffGrid.append(labelled(label + ' (Rp)', control));
+    }
+    tariffGrid.addEventListener('input', () => {
+      const cents = Object.values(amounts).reduce((sum, control) =>
+        sum + Math.round(Number(control.value.trim().replace(',', '.')) * 100), 0);
+      total.value = Number.isFinite(cents) ? formatTariff.format(cents / 100) : '—';
     });
-    row.insertCell().append(submit, button('Batal', () => {
+    tariffGrid.append(labelled('Tarif', total));
+    breakdown.append(tariffGrid);
+    details.append(identity, breakdown);
+    const submit = iconButton('save', 'Simpan tindakan', '', async () => {
+      const response = await save('exam-add', {
+        name: name.value, name_format: savedFormat(name), type: type.value, code: code.value, report_order: order.value,
+        category: category.value, payer: payer.value, class: examClass.value, status: status.value,
+        tariff_components: Object.fromEntries(Object.entries(amounts).map(([field, control]) => [field, control.value])),
+      }, submit);
+      if (response) {
+        closeFormatRibbon(row);
+        location.assign(treatmentUrl(response.code, type.value === 'single', {kategori: category.value, kelas: examClass.value}));
+      }
+    });
+    const actions = element('div', '', 'lab-action-group');
+    actions.append(submit, iconButton('times', 'Batal', '', () => {
+      closeFormatRibbon(row);
       group.remove();
       find('lab-add-treatment').focus();
     }));
-    name.focus();
+    row.insertCell().append(actions);
+    code.focus();
+    code.select();
   }
   const mainRow = element('tr', '', 'lab-main-row');
   const isSingle = () => treatment.tipe_pemeriksaan === 'single';
@@ -353,7 +625,8 @@
       if (row === mainRow) {
         if (type === 'panel_item') {
           const total = parameters.reduce((sum, item) => sum + Math.round(Number(item.biaya_item || 0) * 100), 0);
-          cell.append(element('div', 'Total jika semua parameter dipilih', 'small'), element('strong', formatTariff.format(total / 100)));
+          cell.append(element('div', 'Total jika semua parameter dipilih', 'small'), element('strong', formatTariff.format(total / 100)),
+            element('div', 'Tarif tindakan', 'small'), tariffButton(treatment, true));
         } else {
           cell.append(tariffButton(treatment, true));
         }
@@ -373,18 +646,22 @@
     name.setAttribute('aria-label', 'Nama Tindakan');
     const type = select({'': 'Jenis belum ditetapkan', ...examTypes}, treatment.tipe_pemeriksaan || '');
     type.setAttribute('aria-label', 'Tipe pemeriksaan');
-    nameCell.append(name);
+    nameCell.append(labTextField(name, 'Nama Tindakan', false, treatment.format_nama));
     typeCell.append(type);
     const order = positionInput(treatment.urutan_laporan, 'Urutan laporan tindakan');
     orderCell.append(order);
     const {category, examClass} = classificationInputs(treatment.kategori, treatment.kelas, treatment.kategori_nama);
     const classification = element('div', '', 'lab-treatment-classification');
-    classification.append(labelled('Kategori Layanan', category), labelled('Kelas', examClass));
+    const payer = payerInput(treatment.kd_pj, treatment.png_jawab);
+    const status = statusInput(treatment.status);
+    classification.append(labelled('Kategori Layanan', category), labelled('Kelas', examClass),
+      labelled('Penjamin', payer), labelled('Status', status));
     typeCell.append(classification);
-    return {name, type, order, category, examClass};
+    return {name, type, order, category, examClass, payer, status};
   }
 
   function showTreatment(editing = false) {
+    closeFormatRibbon(mainRow);
     mainRow.classList.toggle('lab-row-editing', editing);
     if (isSingle() && parameters.length) {
       showParameter(mainRow, parameters[0], editing);
@@ -398,11 +675,12 @@
     details.colSpan = 7;
     details.textContent = parameters.length ? '' : 'Belum ada parameter.';
     mainRow.insertCell().className = 'lab-row-tariff';
-    const actions = mainRow.insertCell();
+    const actions = element('div', '', 'lab-action-group');
+    mainRow.insertCell().append(actions);
     if (!editing) {
       orderCell.append(handle('parent', root.dataset.code, treatment.nm_perawatan),
         document.createTextNode(treatment.urutan_laporan ?? '—'));
-      nameCell.textContent = treatment.nm_perawatan;
+      nameCell.append(styledText(treatment.nm_perawatan, treatment.format_nama));
       typeCell.textContent = examTypes[treatment.tipe_pemeriksaan] || 'Jenis belum ditetapkan';
       actions.append(iconButton('pencil', 'Sunting tindakan', treatment.nm_perawatan, () => {
         showTreatment(true);
@@ -424,10 +702,10 @@
       return;
     }
 
-    const {name, type, order, category, examClass} = treatmentInputs(nameCell, typeCell, orderCell);
+    const {name, type, order, category, examClass, payer, status} = treatmentInputs(nameCell, typeCell, orderCell);
     const submit = iconButton('save', 'Simpan tindakan', treatment.nm_perawatan, async () => {
       const previousType = treatment.tipe_pemeriksaan || '';
-      const result = await save('exam-type', {name: name.value, type: type.value, report_order: order.value, kategori: category.value, kelas: examClass.value}, submit);
+      const result = await save('exam-type', {name: name.value, name_format: savedFormat(name), type: type.value, report_order: order.value, kategori: category.value, kelas: examClass.value, payer: payer.value, status: status.value}, submit);
       if (!result) return;
       treatment.nm_perawatan = result.name;
       treatment.tipe_pemeriksaan = result.type;
@@ -438,7 +716,7 @@
         configs[result.parameter.id_template] = result.configuration;
       }
       if (previousType === result.type) showTreatment();
-      else renderRows(result.type === 'single');
+      else renderRows();
       syncParentGroups();
       renderTableDetails();
       updateTreatmentLocation();
@@ -455,6 +733,7 @@
   }
 
   function renderRows(editSingle = false) {
+    closeFormatRibbon(body);
     body.replaceChildren(mainRow);
     delete mainRow.dataset.parameterId;
     showTreatment(editSingle);
@@ -507,6 +786,7 @@
   }
 
   function showParameter(row, parameter, editing = false) {
+    closeFormatRibbon(row);
     row.classList.toggle('lab-row-editing', editing);
     const id = parameter.id_template;
     const creating = id == null;
@@ -515,8 +795,10 @@
     if (row.nextElementSibling?.classList.contains("lab-parameter-preview")) row.nextElementSibling.remove();
     row.replaceChildren();
     if (!creating) row.dataset.parameterId = id;
-    const label = element('th', single ? treatment.nm_perawatan : parameter.Pemeriksaan);
+    const label = element('th');
+    label.append(styledText(single ? treatment.nm_perawatan : parameter.Pemeriksaan, single ? treatment.format_nama : config.name_format));
     label.scope = 'row';
+    if (single ? treatment.format_nama : config.name_format) label.classList.add('lab-styled-name');
     const name = input(parameter.Pemeriksaan);
     name.maxLength = 200;
     const unit = input(parameter.satuan);
@@ -525,11 +807,10 @@
     const orderCell = element('td');
     const unitCell = element('td');
     if (editing) {
-      if (!single) label.replaceChildren(labelled('Nama parameter', name));
-      unit.setAttribute('aria-label', 'Satuan ' + (parameter.Pemeriksaan || 'parameter baru'));
-      unitCell.append(unit);
+      if (!single) label.replaceChildren(labTextField(name, 'Nama parameter', true, config.name_format));
+      unitCell.append(labTextField(unit, 'Satuan ' + (parameter.Pemeriksaan || 'parameter baru'), false, config.unit_format));
     } else {
-      unitCell.textContent = parameter.satuan || '—';
+      unitCell.append(styledText(parameter.satuan || '—', config.unit_format));
     }
     if (!single && editing) orderCell.append(position);
     if (!editing) {
@@ -548,7 +829,8 @@
     const selectedPerformer = performerEditor(performerCell, config.performer || 'default', editing);
     const loincCell = element('td');
     const actions = element('td');
-    const treatmentNameCell = element('td', single && !editing ? treatment.nm_perawatan : '');
+    const treatmentNameCell = element('td');
+    if (single && !editing) treatmentNameCell.append(styledText(treatment.nm_perawatan, treatment.format_nama));
     const treatmentTypeCell = element('td', single && !editing ? examTypes.single : '');
     const treatmentEditor = single && editing ? treatmentInputs(treatmentNameCell, treatmentTypeCell, orderCell) : null;
     if (treatmentEditor) {
@@ -634,8 +916,8 @@
       ...(!single ? {position: position.value} : {}), method: method.value, performer: selectedPerformer(),
       ss: {code: ssInput.control.value, sampel_code: sampleCode.value, sampel_system: sampleSystem.value, sampel_display: sampleDisplay.value},
       bpjs: {code: bpjsInput.control.value},
-      unit: unit.value,
-      ...(treatmentEditor ? {treatment_name: treatmentEditor.name.value, exam_type: treatmentEditor.type.value, report_order: treatmentEditor.order.value, kategori: treatmentEditor.category.value, kelas: treatmentEditor.examClass.value} : {name: name.value}),
+      unit: unit.value, unit_format: editing ? savedFormat(unit) : config.unit_format,
+      ...(treatmentEditor ? {treatment_name: treatmentEditor.name.value, name_format: savedFormat(treatmentEditor.name), exam_type: treatmentEditor.type.value, report_order: treatmentEditor.order.value, kategori: treatmentEditor.category.value, kelas: treatmentEditor.examClass.value, payer: treatmentEditor.payer.value, status: treatmentEditor.status.value} : {name: name.value, name_format: editing ? savedFormat(name) : config.name_format}),
       rules: [...rules.children].map(rule => {
         const [sex, unit, min, max, reference] = [...rule.querySelectorAll('input, select')].map(control => control.value);
         return {sex, unit, min, max, reference};
@@ -675,15 +957,11 @@
       loincCell.append(ssLabel, bpjsLabel, methodNotes);
     }
 
-    const edit = iconButton('pencil', 'Sunting', parameter.Pemeriksaan, () => {
+    const edit = iconButton(editing ? 'times' : 'pencil', editing ? 'Batal sunting' : 'Sunting', parameter.Pemeriksaan, () => {
       showParameter(row, parameter, !editing);
       renderTableDetails();
       row.querySelector(editing ? '[aria-label^=Sunting]' : (single ? 'input[aria-label="Nama Tindakan"]' : 'th input'))?.focus();
     });
-    if (editing) {
-      edit.title = 'Batal sunting';
-      edit.setAttribute('aria-label', 'Batal sunting ' + parameter.Pemeriksaan);
-    }
     const saveButton = iconButton('save', 'Simpan', parameter.Pemeriksaan, async () => {
       const result = await save(creating ? 'parameter-add' : 'parameter', draft(), saveButton, id ?? '');
       if (!result) return;
@@ -736,15 +1014,17 @@
         parameters.splice(parameters.indexOf(parameter), 1);
         delete configs[id];
         if (row.nextElementSibling?.matches('.lab-parameter-preview')) row.nextElementSibling.remove();
+        closeFormatRibbon(row);
         row.remove();
         renderTableDetails();
       }
     });
-    const group = element('div', '', 'btn-group');
+    const group = element('div', '', 'lab-action-group');
     if (creating) {
       const cancel = iconButton('times', 'Batal', 'parameter baru', () => {
         if (saveButton.disabled) return;
         if (row.nextElementSibling?.classList.contains('lab-parameter-preview')) row.nextElementSibling.remove();
+        closeFormatRibbon(row);
         row.remove();
         const add = find('lab-add-parameter');
         renderTableDetails();
@@ -855,6 +1135,11 @@
     if (event.target.matches('select')) filterForm.requestSubmit();
   });
   find('lab-builder-editor').hidden = false;
+  if (location.hash === '#lab-partner-settings') {
+    const partnersSection = find('lab-partner-settings');
+    partnersSection.open = true;
+    partnersSection.querySelector('summary').focus();
+  }
   find('lab-add-treatment')?.addEventListener('click', showNewTreatment);
   syncParentGroups();
   if (!root.dataset.code) {

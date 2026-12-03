@@ -6,7 +6,7 @@ $("#index").on('click', '#bukaform', function(event){
   var baseURL = mlite.url + '/' + mlite.admin;
   event.preventDefault();
   $("#form").show().load(baseURL + '/pasien/form?t=' + mlite.token);
-  $("#bukaform").val("Tutup Form");
+  $("#bukaform").attr({"aria-expanded": "true", "aria-label": "Tutup formulir", "title": "Tutup formulir"});
   $("#bukaform").attr("id", "tutupform");
 });
 
@@ -14,7 +14,7 @@ $("#index").on('click', '#bukaform', function(event){
 $("#index").on('click', '#tutupform', function(event){
   event.preventDefault();
   $("#form").hide();
-  $("#tutupform").val("Buka Form");
+  $("#tutupform").attr({"aria-expanded": "false", "aria-label": "Tambah pasien", "title": "Tambah pasien"});
   $("#tutupform").attr("id", "bukaform");
 });
 
@@ -53,6 +53,9 @@ function bersihkanGalatPasien() {
 $("#form").on("click", "#batal", function(event){
   bersihkanGalatPasien();
   bersih();
+  $("#form").hide();
+  $("#tutupform").trigger("click");
+  $("#bukaform").focus();
 });
 
 // tombol simpan diklik
@@ -171,7 +174,7 @@ $("#display").on("click", ".edit", function(event){
   $.post(url, {no_rkm_medis: no_rkm_medis} ,function(data) {
     // tampilkan data
     $("#form").html(data).show();
-    $("#bukaform").val("Tutup Form");
+    $("#bukaform").attr({"aria-expanded": "true", "aria-label": "Tutup formulir", "title": "Tutup formulir"});
     $("#bukaform").attr("id", "tutupform");
     $("#kartu").removeClass('hidden');
     $("#kirimwa").removeClass('hidden');
@@ -203,7 +206,7 @@ $("#form").on("click","#hapus", function(event){
         
         // sembunyikan form, tampilkan data yang sudah di perbaharui, tampilkan notif
         $("#form").hide();
-        $("#tutupform").val("Buka Form");
+        $("#tutupform").attr({"aria-expanded": "false", "aria-label": "Tambah pasien", "title": "Tambah pasien"});
         $("#tutupform").attr("id", "bukaform");
         loadData();
         
@@ -346,7 +349,7 @@ $(function (event) {
         var baseURL = mlite.url + '/' + mlite.admin;
         event.preventDefault();
         $("#form").show().load(baseURL + '/pasien/form?t=' + mlite.token);
-        $("#bukaform").val("Tutup Form");
+        $("#bukaform").attr({"aria-expanded": "true", "aria-label": "Tutup formulir", "title": "Tutup formulir"});
         $("#bukaform").attr("id", "tutupform");
     }
 });

@@ -51,15 +51,15 @@
           </select>
         </form>
         {if: $can_add_treatment}
-        <button type="button" id="lab-add-treatment" class="btn btn-primary" aria-label="Tambah tindakan">
-          <i class="fa fa-plus" aria-hidden="true"></i> Tambah Tindakan
+        <button type="button" id="lab-add-treatment" class="btn lab-action lab-action-add" aria-label="Tambah tindakan" title="Tambah tindakan">
+          <i class="fa fa-plus" aria-hidden="true"></i>
         </button>
         {/if}
       </div>
     </header>
     <div class="lab-workspace-context">
       <div id="lab-pricing-status" class="help-block" aria-live="polite"></div>
-      <details class="lab-partner-settings">
+      <details class="lab-partner-settings" id="lab-partner-settings">
         <summary><i class="fa fa-hospital-o" aria-hidden="true"></i> Laboratorium mitra</summary>
         <div class="lab-partner-list">
           <form method="post" action="{?=url([ADMIN,'master','labmitrasave'])?}" class="form-inline form-group">
@@ -67,7 +67,7 @@
             <input type="hidden" name="kategori" value="{$filters.kategori}"><input type="hidden" name="kelas" value="{$filters.kelas}">
             <label>Kode mitra <input class="form-control" name="partner_code" maxlength="32" required></label>
             <label>Nama laboratorium <input class="form-control" name="partner_name" maxlength="100" required></label>
-            <button class="btn btn-default" name="operation" value="add">Tambah mitra</button>
+            <button class="btn btn-primary" name="operation" value="add"><i class="fa fa-plus" aria-hidden="true"></i> Tambah mitra</button>
           </form>
           {loop: $partners}
           <form method="post" action="{?=url([ADMIN,'master','labmitrasave'])?}" class="form-inline form-group">
@@ -80,7 +80,7 @@
               <option value="1" {if: $value.aktif == '1'}selected{/if}>Aktif</option>
               <option value="0" {if: $value.aktif == '0'}selected{/if}>Tidak aktif</option>
             </select></label>
-            <button class="btn btn-default" name="operation" value="edit">Simpan mitra</button>
+            <button class="btn btn-primary" name="operation" value="edit"><i class="fa fa-save" aria-hidden="true"></i> Simpan mitra</button>
           </form>
           {/loop}
         </div>
@@ -92,6 +92,11 @@
     {if: !$snomed_ready}
     <p class="alert alert-info">Impor <a href="{?=url([ADMIN,'master','snomed'])?}">katalog SNOMED CT</a> agar mLITE dapat melengkapi spesimen dari kandidat LOINC yang cocok.</p>
     {/if}
+    <div id="lab-format-ribbon" class="lab-format-ribbon" role="group" aria-label="Format teks laboratorium" hidden>
+      <div class="lab-format-context">Format <strong id="lab-format-target"></strong></div>
+      <div id="lab-format-tools" class="lab-format-tools"></div>
+      <p id="lab-format-status" class="lab-format-status" role="status"></p>
+    </div>
     <div class="lab-table-scroll" role="region" tabindex="0" aria-label="Tabel tindakan dan parameter laboratorium">
       <table class="table lab-configuration-table">
         <thead><tr>
@@ -110,4 +115,4 @@
     </details>
   </section>
 </div>
-<script src="{?=url('plugins/master/js/admin/lab-report-builder.js?v=8')?}"></script>
+<script src="{?=url('plugins/master/js/admin/lab-report-builder.js?v=17')?}"></script>

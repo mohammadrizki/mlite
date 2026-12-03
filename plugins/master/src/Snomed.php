@@ -47,43 +47,22 @@ class Snomed
 
     public function anyDisplay()
     {
-        $perpage = '10';
-        $totalRecords = $this->db('mlite_snomed')->count();
-        $offset         = 10;
-        $return['halaman']    = 1;
-        $return['jml_halaman']    = ceil($totalRecords / $offset);
-        $return['jumlah_data']    = $totalRecords;
-
-        $return['list'] = $this->db('mlite_snomed')
-          ->desc('id')
-          ->offset(0)
-          ->limit($perpage)
-          ->toArray();
-
-        if(isset($_POST['cari'])) {
-          $query = $this->db('mlite_snomed')
-            ->like('kode', '%'.htmlspecialchars($_POST['cari'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'%')
-            ->orLike('istilah', '%'.htmlspecialchars($_POST['cari'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'%');
-          
-          $jumlah_data = $query->count();
-          
-          $return['list'] = $query->desc('id')
-            ->offset(0)
-            ->limit($perpage)
-            ->toArray();
-            
-          $return['jumlah_data'] = $jumlah_data;
-          $return['jml_halaman'] = ceil($jumlah_data / $offset);
+        $perPage = 10;
+        $search = is_string($_POST['cari'] ?? null) ? trim($_POST['cari']) : '';
+        $query = $this->db('mlite_snomed');
+        if ($search !== '') {
+            $query->like('kode', '%' . $search . '%')->orLike('istilah', '%' . $search . '%');
         }
-        if(isset($_POST['halaman'])){
-          $offset     = (($_POST['halaman'] - 1) * $perpage);
-          $return['list'] = $this->db('mlite_snomed')
-            ->desc('id')
-            ->offset($offset)
-            ->limit($perpage)
-            ->toArray();
-          $return['halaman'] = $_POST['halaman'];
-        }
+
+        $total = $query->count();
+        $pages = max(1, (int) ceil($total / $perPage));
+        $page = max(1, min($pages, (int) ($_POST['halaman'] ?? 1)));
+        $return = [
+            'jumlah_data' => $total,
+            'jml_halaman' => $pages,
+            'halaman' => $page,
+            'list' => $query->desc('id')->offset(($page - 1) * $perPage)->limit($perPage)->toArray(),
+        ];
 
         return htmlspecialchars_array($return);
     }

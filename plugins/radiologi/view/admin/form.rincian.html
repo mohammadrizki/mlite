@@ -1,7 +1,7 @@
-<div id="form_rincian">
+<div id="form_rincian" class="lab-workflow-form">
   <div class="col-md-6">
-    <div class="panel panel-default">
-      <div class="panel-body">
+    <div class="lab-workflow-fields">
+      <div class="lab-workflow-fields-body">
         <div class="form-horizontal">
           <div class="form-group">
             <label for="tgl_perawatan" class="col-sm-3 control-label">Tanggal</label>
@@ -37,8 +37,8 @@
   </div>
   <div class="col-md-6">
     <div id="layanan"></div>
-    <div class="panel panel-default">
-      <div class="panel-body">
+    <div class="lab-workflow-fields">
+      <div class="lab-workflow-fields-body">
         <div class="form-horizontal">
           <div class="form-group">
             <label for="id_pasien" class="col-sm-3 control-label">Nomor RM</label>
@@ -75,9 +75,9 @@
               <input type="text" name="kode_provider" id="kode_provider" class="form-control" value="">
             </div>
           </div>
-          <div class="m-t-xl">
-            <button type="button" name="button" class="btn btn-primary" id="simpan_rincian" {if: $this->core->checkPermission($this->core->getUserInfo('username'), 'can_create', 'radiologi') == false}disabled{/if}><i class="fa fa-save"></i><span class="hidden-xs"> Masukkan Rincian</span></button>
-            <button type="button" name="button" class="btn btn-success" id="selesai"><i class="fa fa-check"></i><span class="hidden-xs"> Selesai</span></button>
+          <div class="lab-workflow-actions">
+            <button type="button" name="button" class="btn btn-primary" id="simpan_rincian" {if: $this->core->checkPermission($this->core->getUserInfo('username'), 'can_create', 'radiologi') == false}disabled{/if}><i class="fa fa-save"></i> Masukkan Rincian</button>
+            <button type="button" name="button" class="btn btn-success" id="selesai"><i class="fa fa-check"></i> Selesai</button>
           </div>
         </div>
       </div>

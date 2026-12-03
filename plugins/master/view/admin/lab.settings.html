@@ -1,0 +1,19 @@
+<section class="lab-workspace lab-settings-workspace" aria-labelledby="lab-settings-title">
+  <header class="lab-workspace-toolbar">
+    <h3 id="lab-settings-title">Pengaturan Laboratorium</h3>
+  </header>
+  <ul class="lab-settings-list">
+    {loop: $settings}
+    <li>
+      <a href="{$value.url}" class="lab-settings-link">
+        <i class="fa fa-{$value.icon}" aria-hidden="true"></i>
+        <span>
+          <strong>{$value.name}</strong>
+          <span>{$value.description}</span>
+        </span>
+        <i class="fa fa-angle-right" aria-hidden="true"></i>
+      </a>
+    </li>
+    {/loop}
+  </ul>
+</section>

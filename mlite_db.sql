@@ -1188,6 +1188,7 @@ CREATE TABLE `jns_perawatan_lab` (
   `kode_lab_mitra` varchar(32) DEFAULT NULL,
   `tipe_pemeriksaan` varchar(24) DEFAULT NULL,
   `urutan_laporan` int DEFAULT NULL,
+  `format_nama` varchar(80) NOT NULL DEFAULT '',
   PRIMARY KEY (`kd_jenis_prw`),
   KEY `kd_pj` (`kd_pj`),
   KEY `nm_perawatan` (`nm_perawatan`),

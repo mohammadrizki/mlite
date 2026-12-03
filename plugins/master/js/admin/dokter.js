@@ -3,19 +3,20 @@ $("#notif").hide();
 $("#index").on('click', '#bukaform', function(){
   var baseURL = mlite.url + '/' + mlite.admin;
   $("#form").show().load(baseURL + '/master/dokterform?t=' + mlite.token);
-  $("#bukaform").val("Tutup Form");
+  $("#bukaform").attr({"aria-expanded": "true", "aria-label": "Tutup formulir", "title": "Tutup formulir"});
   $("#bukaform").attr("id", "tutupform");
 });
 
 $("#index").on('click', '#tutupform', function(){
   $("#form").hide();
-  $("#tutupform").val("Buka Form");
+  $("#tutupform").attr({"aria-expanded": "false", "aria-label": "Tambah dokter", "title": "Tambah dokter"});
   $("#tutupform").attr("id", "bukaform");
 });
 
 // tombol batal diklik
 $("#form").on("click", "#batal", function(event){
-  bersih();
+  $("#tutupform").trigger("click");
+  $("#bukaform").focus();
 });
 
 // tombol simpan diklik
@@ -57,7 +58,7 @@ $("#form").on("click", "#simpan", function(event){
   } ,function(data) {
       $("#display").show().load(baseURL + '/master/dokterdisplay?t=' + mlite.token);
       $("#form").hide();
-      $("#tutupform").val("Buka Form");
+      $("#tutupform").attr({"aria-expanded": "false", "aria-label": "Tambah dokter", "title": "Tambah dokter"});
       $("#tutupform").attr("id", "bukaform");
       $('#notif').html("<div class=\"alert alert-success alert-dismissible fade in\" role=\"alert\" style=\"border-radius:0px;margin-top:-15px;\">"+
       "Data dokter telah disimpan!"+
@@ -76,7 +77,7 @@ $("#display").on("click", ".edit", function(event){
   $.post(url, {kd_dokter: kd_dokter} ,function(data) {
     // tampilkan data
     $("#form").html(data).show();
-    $("#bukaform").val("Tutup Form");
+    $("#bukaform").attr({"aria-expanded": "true", "aria-label": "Tutup formulir", "title": "Tutup formulir"});
     $("#bukaform").attr("id", "tutupform");
   });
 });
@@ -98,7 +99,7 @@ $("#form").on("click","#hapus", function(event){
       } ,function(data) {
         // sembunyikan form, tampilkan data yang sudah di perbaharui, tampilkan notif
         $("#form").hide();
-        $("#tutupform").val("Buka Form");
+        $("#tutupform").attr({"aria-expanded": "false", "aria-label": "Tambah dokter", "title": "Tambah dokter"});
         $("#tutupform").attr("id", "bukaform");
         $("#display").load(baseURL + '/master/dokterdisplay?t=' + mlite.token);
         $('#notif').html("<div class=\"alert alert-danger alert-dismissible fade in\" role=\"alert\" style=\"border-radius:0px;margin-top:-15px;\">"+
@@ -142,20 +143,3 @@ $("#display").on("click", ".halaman",function(event){
 
 });
 // end halaman
-
-function bersih(){
-  $('input:text[name=kd_dokter]').val("").removeAttr('disabled');
-  $('input:text[name=nm_dokter]').val("");
-  $('select[name=jk]').val("");
-  $('input:text[name=tmp_lahir]').val("");
-  $('input:text[name=tgl_lahir]').val("");
-  $('select[name=gol_drh]').val("");
-  $('select[name=agama]').val("");
-  $('textarea[name=almt_tgl]').val("");
-  $('input:text[name=no_telp]').val("");
-  $('select[name=stts_nikah]').val("");
-  $('select[name=kd_sps]').val("");
-  $('input:text[name=alumni]').val("");
-  $('input:text[name=no_ijn_praktek]').val("");
-  $('select[name=status]').val("");
-}

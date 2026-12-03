@@ -14,10 +14,10 @@ $( function() {
 } );
 $(document).ready(function(){
   $('.display').DataTable({
-    "language": { "search": "", "searchPlaceholder": "Search..." },
+    "language": { "search": "", "searchPlaceholder": "Cari pegawai", "emptyTable": "Belum ada data pegawai", "zeroRecords": "Pegawai tidak ditemukan" },
     "lengthChange": false,
     "scrollX": true,
-    dom: "<<'data-table-title'><'datatable-search'f>><'row'<'col-sm-12'tr>><<'pmd-datatable-pagination' l i p>>"
+    dom: "<'lab-datatable-tools'<'data-table-title'><'datatable-search'f>><'row'<'col-sm-12'tr>><<'pmd-datatable-pagination' l i p>>"
   });
 });
 

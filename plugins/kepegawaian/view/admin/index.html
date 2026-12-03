@@ -1,55 +1,46 @@
-<div class="row mlite-module">
-    <div class="col-md-12">
-        <div class="panel panel-default">
-            <div class="panel-heading mlite-module-heading">
-                <h3 class="panel-title">Kelola Data Pegawai</h3>
-				<button type="button" id="btn_cetak" class="btn btn-default btn-sm">
-                    <i class="fa fa-print" aria-hidden="true"></i> Cetak
-                </button>
-            </div>
-            <div class="panel-body">
-    					<div class="table-responsive no-margin">
-    						<table class="table table-striped no-margin display nowrap" width="100%">
-    							<thead>
-    								<tr>
-    									<th>Kode Pegawai</th>
-    									<th>Nama Pegawai</th>
-                      <th>Tempat Lahir</th>
-                      <th>Tanggal Lahir</th>
-                      <th>Departemen</th>
-                      <th>Bidang</th>
-                      <th>Status</th>
-    									<th class="text-right">Aksi</th>
-    								</tr>
-    							</thead>
-    							<tbody>
-            				{if: !empty($pegawai.list)}
-    								{loop: $pegawai.list}
-    								<tr>
-    									<td>{?=isset_or($value.nik)?}</td>
-    									<td>{?=isset_or($value.nama)?}</td>
-                      <td>{?=isset_or($value.tmp_lahir)?}</td>
-                      <td>{?=isset_or($value.tgl_lahir)?}</td>
-                      <td>{?=isset_or($value.departemen)?}</td>
-                      <td>{?=isset_or($value.bidang)?}</td>
-                      <td>{?=isset_or($value.stts_aktif)?}</td>
-    									<td class="text-right">
-    										<a href="{?=isset_or($value.viewURL)?}" class="btn btn-primary btn-xs">
-    											<i class="fa fa-search"></i> <span class="hidden-xs">Tampil</span>
-    										</a>
-    										<a href="{?=isset_or($value.editURL)?}" class="btn btn-success btn-xs">
-    											<i class="fa fa-pencil"></i> <span class="hidden-xs">Ganti</span>
-    										</a>
-    									</td>
-    								</tr>
-    								{/loop}
-    								{else}
-    								<tr><td colspan="6" class="text-center">Kosong</td></tr>
-    								{/if}
-    							</tbody>
-    						</table>
-    					</div>
-            </div>
+<div class="mlite-module lab-workspace lab-module-workspace">
+    <header class="lab-workspace-toolbar">
+        <h3>Kelola Data Pegawai</h3>
+        <div class="lab-workspace-actions">
+            <button type="button" id="btn_cetak" class="btn btn-default btn-sm"><i class="fa fa-print" aria-hidden="true"></i> Cetak</button>
+            <a href="{?=url([ADMIN,'kepegawaian','add'])?}" class="btn lab-action lab-action-add" aria-label="Tambah pegawai" title="Tambah pegawai"><i class="fa fa-plus" aria-hidden="true"></i></a>
+        </div>
+    </header>
+    <div class="lab-module-body">
+        <div class="table-responsive no-margin">
+            <table class="table lab-workflow-table no-margin display nowrap" width="100%">
+                <thead>
+                    <tr>
+                        <th scope="col">Kode Pegawai</th>
+                        <th scope="col">Nama Pegawai</th>
+                        <th scope="col">Tempat Lahir</th>
+                        <th scope="col">Tanggal Lahir</th>
+                        <th scope="col">Departemen</th>
+                        <th scope="col">Bidang</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {loop: $pegawai.list}
+                    <tr>
+                        <td>{?=isset_or($value.nik)?}</td>
+                        <td>{?=isset_or($value.nama)?}</td>
+                        <td>{?=isset_or($value.tmp_lahir)?}</td>
+                        <td>{?=isset_or($value.tgl_lahir)?}</td>
+                        <td>{?=isset_or($value.departemen)?}</td>
+                        <td>{?=isset_or($value.bidang)?}</td>
+                        <td>{?=isset_or($value.stts_aktif)?}</td>
+                        <td class="text-right">
+                            <div class="lab-action-group">
+                                <a href="{?=isset_or($value.viewURL)?}" class="btn lab-action lab-action-view" aria-label="Tampilkan pegawai" title="Tampilkan pegawai"><i class="fa fa-eye" aria-hidden="true"></i></a>
+                                <a href="{?=isset_or($value.editURL)?}" class="btn lab-action lab-action-edit" aria-label="Sunting pegawai" title="Sunting pegawai"><i class="fa fa-pencil" aria-hidden="true"></i></a>
+                            </div>
+                        </td>
+                    </tr>
+                    {/loop}
+                </tbody>
+            </table>
         </div>
     </div>
 </div>

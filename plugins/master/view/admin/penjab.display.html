@@ -1,21 +1,21 @@
-<div id="display">
   <div class="table-responsive no-margin">
-    <table class="table table-striped no-padding">
+    <table class="table lab-workflow-table">
       <thead>
         <tr>
           <th>Kode</th>
           <th>Nama</th>
           <th>Perusahaan</th>
-          <th>Alamay</th>
+          <th>Alamat</th>
           <th>No. Telp</th>
           <th>Attn</th>
           <th>Status</th>
+          <th scope="col" class="text-right">Aksi</th>
         </tr>
       </thead>
       <tbody>
         {if: $penjab.list}
         {loop: $penjab.list}
-        <tr class="edit" data-kd_pj="{$value.kd_pj}">
+        <tr>
           <td>{$value.kd_pj}</td>
           <td>{$value.png_jawab}</td>
           <td>{$value.nama_perusahaan}</td>
@@ -23,11 +23,14 @@
           <td>{$value.no_telp}</td>
           <td>{$value.attn}</td>
           <td>{if: $value.status == '1'}Aktif{else}Tidak Aktif{/if}</td>
+          <td class="text-right">
+            <button type="button" class="btn lab-action lab-action-edit edit" data-kd_pj="{$value.kd_pj}" aria-label="Sunting penanggung jawab" title="Sunting penanggung jawab"><i class="fa fa-pencil" aria-hidden="true"></i></button>
+          </td>
         </tr>
         {/loop}
         {else}
         <tr>
-          <td colspan="2" class="text-center">Tidak ada data penanggung jawab.</td>
+          <td colspan="8" class="text-center">Tidak ada data penanggung jawab.</td>
         </tr>
         {/if}
       </tbody>
@@ -84,7 +87,6 @@
       </ul>
     </div>
   </nav>
-</div>
 <script type="text/javascript">
   $(".alert-dismissible").fadeTo(3000, 500).slideUp(500);
 </script>

@@ -177,9 +177,7 @@ class Admin extends AdminModule
             'Data Barang' => 'databarang',
             'Perawatan Ralan' => 'jnsperawatan',
             'Perawatan Ranap' => 'jnsperawataninap',
-            'Perawatan Laboratorium' => 'jnsperawatanlab',
-            'Kategori Layanan Laboratorium' => 'kategorilab',
-            'Template Laporan Laboratorium' => 'laporanlab',
+            'Pengaturan Laboratorium' => 'pengaturanlab',
             'Perawatan Radiologi' => 'jnsperawatanradiologi',
             'Bahasa' => 'bahasa',
             'Propinsi' => 'propinsi',
@@ -198,7 +196,6 @@ class Admin extends AdminModule
             'ICD 10' => 'penyakit',
             'ICD 9' => 'icd9',
             'SNOMED CT' => 'snomed',
-            'LOINC Lab' => 'loinclab',
             'LOINC Radiologi' => 'loincrad',
             'KFA' => 'kfa',
             'KTPL' => 'ktpl',
@@ -483,9 +480,7 @@ class Admin extends AdminModule
         ['name' => 'Data Barang', 'url' => url([ADMIN, 'master', 'databarang']), 'icon' => 'cubes', 'desc' => 'Master data barang'],
         ['name' => 'Perawatan Rawat Jalan', 'url' => url([ADMIN, 'master', 'jnsperawatan']), 'icon' => 'cubes', 'desc' => 'Master jenis perawatan rawat jalan'],
         ['name' => 'Perawatan Rawat Inap', 'url' => url([ADMIN, 'master', 'jnsperawataninap']), 'icon' => 'cubes', 'desc' => 'Master jenis perawatan rawat inap'],
-        ['name' => 'Perawatan Laboratorium', 'url' => url([ADMIN, 'master', 'jnsperawatanlab']), 'icon' => 'cubes', 'desc' => 'Master jenis perawatan laboratorium'],
-        ['name' => 'Kategori Layanan Laboratorium', 'url' => url([ADMIN, 'master', 'kategorilab']), 'icon' => 'list', 'desc' => 'Kelola kategori layanan laboratorium'],
-        ['name' => 'Template Laporan Laboratorium', 'url' => url([ADMIN, 'master', 'laporanlab']), 'icon' => 'file-text-o', 'desc' => 'Atur jenis hasil, nilai rujukan, dan urutan laporan'],
+        ['name' => 'Pengaturan Laboratorium', 'url' => url([ADMIN, 'master', 'pengaturanlab']), 'icon' => 'flask', 'desc' => 'Pemeriksaan, kategori, mitra, dan katalog LOINC'],
         ['name' => 'Perawatan Radiologi', 'url' => url([ADMIN, 'master', 'jnsperawatanradiologi']), 'icon' => 'cubes', 'desc' => 'Master jenis perawatan radiologi'],
         ['name' => 'Bahasa', 'url' => url([ADMIN, 'master', 'bahasa']), 'icon' => 'cubes', 'desc' => 'Master bahasa'],
         ['name' => 'Propinsi', 'url' => url([ADMIN, 'master', 'propinsi']), 'icon' => 'cubes', 'desc' => 'Master propinsi'],
@@ -522,7 +517,6 @@ class Admin extends AdminModule
         ['name' => 'Metode Racik', 'url' => url([ADMIN, 'master', 'metoderacik']), 'icon' => 'cubes', 'desc' => 'Master metode racik'],
         ['name' => 'Ruang OK', 'url' => url([ADMIN, 'master', 'ruangok']), 'icon' => 'cubes', 'desc' => 'Master ruang OK'],
         ['name' => 'SNOMED CT', 'url' => url([ADMIN, 'master', 'snomed']), 'icon' => 'cubes', 'desc' => 'Master SNOMED CT'],
-        ['name' => 'LOINC Lab', 'url' => url([ADMIN, 'master', 'loinclab']), 'icon' => 'cubes', 'desc' => 'Master LOINC Lab'],
         ['name' => 'LOINC Radiologi', 'url' => url([ADMIN, 'master', 'loincrad']), 'icon' => 'cubes', 'desc' => 'Master LOINC Radiologi'],
         ['name' => 'KFA', 'url' => url([ADMIN, 'master', 'kfa']), 'icon' => 'cubes', 'desc' => 'Master KFA'],
         ['name' => 'KTPL', 'url' => url([ADMIN, 'master', 'ktpl']), 'icon' => 'cubes', 'desc' => 'Master KTPL'],
@@ -534,7 +528,7 @@ class Admin extends AdminModule
     public function getDokter()
     {
       $this->_addHeaderFiles();
-      $this->core->addJS(url([ADMIN, 'master', 'dokterjs']), 'footer');
+      $this->core->addJS(url([ADMIN, 'master', 'dokterjs']) . '&v=2', 'footer');
       $return = $this->dokter->getIndex();
       return $this->draw('dokter.html', [
         'dokter' => $return
@@ -580,7 +574,7 @@ class Admin extends AdminModule
     public function getPetugas()
     {
       $this->_addHeaderFiles();
-      $this->core->addJS(url([ADMIN, 'master', 'petugasjs']), 'footer');
+      $this->core->addJS(url([ADMIN, 'master', 'petugasjs']) . '&v=2', 'footer');
       $return = $this->petugas->getIndex();
       return $this->draw('petugas.html', [
         'petugas' => $return
@@ -628,7 +622,7 @@ class Admin extends AdminModule
     public function getPoliklinik()
     {
         $this->_addHeaderFiles();
-        $this->core->addJS(url([ADMIN, 'master', 'poliklinikjs']), 'footer');
+        $this->core->addJS(url([ADMIN, 'master', 'poliklinikjs']) . '&v=2', 'footer');
         $return = $this->poliklinik->getIndex();
         return $this->draw('poliklinik.html', [
           'poliklinik' => $return
@@ -1109,6 +1103,28 @@ class Admin extends AdminModule
         return $tariff;
     }
 
+    public function getPengaturanLab()
+    {
+        $this->labConfiguration('can_read');
+        $settings = [
+            ['name' => 'Kelola Pemeriksaan', 'route' => 'laporanlab', 'icon' => 'flask',
+                'description' => 'Atur tindakan, parameter, metode, nilai normal, pengerjaan, dan tarif.'],
+            ['name' => 'Kategori Layanan', 'route' => 'kategorilab', 'icon' => 'list',
+                'description' => 'Tambah, ubah, dan nonaktifkan kategori layanan.'],
+            ['name' => 'Laboratorium Mitra', 'route' => 'laporanlab', 'anchor' => '#lab-partner-settings', 'icon' => 'hospital-o',
+                'description' => 'Kelola laboratorium tujuan untuk pemeriksaan yang dirujuk.'],
+            ['name' => 'Katalog SNOMED CT', 'route' => 'snomed', 'icon' => 'tags',
+                'description' => 'Kelola istilah dan kode spesimen untuk pemetaan laboratorium.'],
+            ['name' => 'Katalog LOINC', 'route' => 'loinclab', 'icon' => 'book',
+                'description' => 'Cari dan impor kode untuk pemetaan parameter laboratorium.'],
+        ];
+        foreach ($settings as &$item) {
+            $item['url'] = url([ADMIN, 'master', $item['route']]) . ($item['anchor'] ?? '');
+        }
+        unset($item);
+        return $this->draw('lab.settings.html', ['settings' => $this->tpl->noParse_array(htmlspecialchars_array($settings))]);
+    }
+
     public function getLaporanLab()
     {
         $lab = $this->labConfiguration('can_read');
@@ -1152,6 +1168,7 @@ class Admin extends AdminModule
             'filters' => $filters,
             'payers' => $lab->rows('SELECT kd_pj, png_jawab FROM penjab ORDER BY png_jawab, kd_pj'),
             'classes' => $classes,
+            'suggestedCode' => $this->jnsperawatanlab->nextCode(),
         ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
         return $this->draw('lab.report-builder.html', [
             'partners' => $this->tpl->noParse_array(htmlspecialchars_array($partners)),
@@ -1178,8 +1195,18 @@ class Admin extends AdminModule
         }
         $type = $data['type'] ?? null;
         $position = \Systems\Lib\LabResults::validatePosition($data['report_order'] ?? null);
+        $nameFormat = \Systems\Lib\LabResults::textFormat($data['name_format'] ?? '', $name);
         $category = $data['category'] ?? null;
         $payer = $data['payer'] ?? null;
+        $status = $this->labTreatmentStatus($data['status'] ?? '1');
+        $fields = array_keys(\Systems\Lib\LabResults::PANEL_TARIFFS);
+        $components = array_slice($fields, 0, -1);
+        $tariff = $data['tariff_components'] ?? [];
+        if (!is_array($tariff)) {
+            throw new \InvalidArgumentException('Rincian tarif tidak terbaca.');
+        }
+        $amounts = array_map(fn ($field) => $this->labTariff($tariff[$field] ?? '0'), $components);
+        $total = number_format(array_sum($amounts), 2, '.', '');
         $class = $data['class'] ?? null;
         if (!is_string($type) || !isset(\Systems\Lib\LabResults::EXAM_TYPES[$type]) ||
             !is_string($category) || !is_string($payer) || !in_array($class, \Systems\Lib\LabResults::EXAM_CLASSES, true)) {
@@ -1197,10 +1224,11 @@ class Admin extends AdminModule
             if ($lab->first('SELECT kd_jenis_prw FROM jns_perawatan_lab WHERE kd_jenis_prw = ?' . $lock, [$code])) {
                 throw new \InvalidArgumentException('Kode tindakan sudah dipakai. Gunakan kode lain.');
             }
+            $tariffColumns = implode(', ', $fields);
             $lab->write("INSERT INTO jns_perawatan_lab
-                (kd_jenis_prw, nm_perawatan, bagian_rs, bhp, tarif_perujuk, tarif_tindakan_dokter, tarif_tindakan_petugas, kso, menejemen,
-                 total_byr, kd_pj, status, kelas, kategori, tipe_pemeriksaan, urutan_laporan)
-                VALUES (?, ?, 0, 0, 0, 0, 0, 0, 0, 0, ?, '1', ?, ?, ?, ?)", [$code, $name, $payer, $class, $category, $type, $position]);
+                (kd_jenis_prw, nm_perawatan, $tariffColumns, kd_pj, status, kelas, kategori, tipe_pemeriksaan, urutan_laporan, format_nama)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                [$code, $name, ...$amounts, $total, $payer, $status, $class, $category, $type, $position, $nameFormat]);
             if ($type === 'single') {
                 $lab->insertReportParameter($code, $name, '', 0, 1);
             }
@@ -1211,6 +1239,14 @@ class Admin extends AdminModule
             throw $e;
         }
         return ['code' => $code, 'message' => 'Tindakan baru disimpan.'];
+    }
+
+    private function labTreatmentStatus($status): string
+    {
+        if (!in_array($status, ['1', '0'], true)) {
+            throw new \InvalidArgumentException('Pilih status Aktif atau Tidak Aktif.');
+        }
+        return $status;
     }
 
     private function saveLabTreatment(\Systems\Lib\LabResults $lab, string $code, array $current, array $data,
@@ -1230,11 +1266,20 @@ class Admin extends AdminModule
             }
             $lab->write('UPDATE mlite_lab_kategori SET pernah_dipakai = 1 WHERE kode = ?', [$category]);
         }
-        $lab->write('UPDATE jns_perawatan_lab SET nm_perawatan = ?, tipe_pemeriksaan = ?, urutan_laporan = ?, kategori = ?, kelas = ?
-            WHERE kd_jenis_prw = ?', [$name, $type, $position, $category, $class, $code]);
+        $payer = $data['payer'] ?? $current['kd_pj'];
+        $status = array_key_exists('status', $data) ? $this->labTreatmentStatus($data['status']) : $current['status'];
+        $payerName = is_string($payer) ? ($lab->first('SELECT png_jawab FROM penjab WHERE kd_pj = ?', [$payer])['png_jawab'] ?? null) : null;
+        if ($payer !== $current['kd_pj'] && (!is_string($payer) || $payerName === null)) {
+            throw new \InvalidArgumentException('Pilih penjamin yang tersedia.');
+        }
+        $format = \Systems\Lib\LabResults::textFormat($data['name_format'] ??
+            ($name === $current['nm_perawatan'] ? $current['format_nama'] : ''), $name ?? '');
+        $lab->write('UPDATE jns_perawatan_lab SET nm_perawatan = ?, tipe_pemeriksaan = ?, urutan_laporan = ?, kategori = ?, kelas = ?, format_nama = ?, kd_pj = ?, status = ?
+            WHERE kd_jenis_prw = ?', [$name, $type, $position, $category, $class, $format, $payer, $status, $code]);
         return [
             'nm_perawatan' => $name, 'tipe_pemeriksaan' => $type, 'urutan_laporan' => $position,
-            'kategori' => $category, 'kategori_nama' => $categoryInfo['nama'] ?? $category, 'kelas' => $class,
+            'kategori' => $category, 'kategori_nama' => $categoryInfo['nama'] ?? $category, 'kelas' => $class, 'format_nama' => $format,
+            'kd_pj' => $payer, 'png_jawab' => $payerName, 'status' => $status,
         ];
     }
 
@@ -1420,6 +1465,8 @@ class Admin extends AdminModule
                     throw new \InvalidArgumentException('Isi nama parameter sampai 200 karakter. Satuan maksimal 20 karakter.');
                 }
 
+                $config['name_format'] = \Systems\Lib\LabResults::textFormat($data['name_format'] ?? '', $name);
+                $config['unit_format'] = \Systems\Lib\LabResults::textFormat($data['unit_format'] ?? '', $unit);
                 $tariff = $this->labTariff($data['tariff'] ?? '0');
                 $pdo = $this->db()->pdo();
                 $pdo->beginTransaction();
@@ -1468,7 +1515,8 @@ class Admin extends AdminModule
                     $pdo->beginTransaction();
                     try {
                         $current = $lab->lockTreatment($code);
-                        if (!$lab->first('SELECT id_template FROM template_laboratorium WHERE kd_jenis_prw = ? AND id_template = ?', [$code, $id])) {
+                        $parameter = $lab->first('SELECT Pemeriksaan, satuan FROM template_laboratorium WHERE kd_jenis_prw = ? AND id_template = ?', [$code, $id]);
+                        if (!$parameter) {
                             throw new \InvalidArgumentException('Parameter tidak tersedia pada tindakan ini.');
                         }
                         if (array_key_exists('treatment_name', $data)) {
@@ -1507,6 +1555,16 @@ class Admin extends AdminModule
                         if (array_key_exists('position', $data)) {
                             $lab->write('UPDATE template_laboratorium SET urut = ? WHERE id_template = ?', [$position, $id]);
                         }
+                        foreach (['name' => 'Pemeriksaan', 'unit' => 'satuan'] as $field => $column) {
+                            $key = $field . '_format';
+                            if ($field === 'name' && array_key_exists('treatment_name', $data)) {
+                                $config[$key] = $examType === 'single' ? $savedTreatment['format_nama'] : $current['format_nama'];
+                                continue;
+                            }
+                            $text = trim((string) ($data[$field] ?? $parameter[$column]));
+                            $fallback = $text === $parameter[$column] ? ($previous[$key] ?? '') : '';
+                            $config[$key] = \Systems\Lib\LabResults::textFormat($data[$key] ?? $fallback, $text);
+                        }
                         $lab->saveLoinc($id, $code, $data);
                         $lab->store('mlite_lab_parameter', 'id_template', 'konfigurasi', $id, $config);
                         $pdo->commit();
@@ -1539,12 +1597,8 @@ class Admin extends AdminModule
     /* Start JnsPerawatanLab Section */
     public function getJnsPerawatanLab()
     {
-      $this->core->addJS(url([ADMIN, 'master', 'jnsperawatanlabjs']), 'footer');
-      $return = $this->jnsperawatanlab->getIndex();
-      return $this->draw('jnsperawatanlab.html', [
-        'jnsperawatan' => $return
-      ]);
-
+        $this->labConfiguration('can_read');
+        redirect(url([ADMIN, 'master', 'laporanlab']));
     }
 
     public function anyJnsPerawatanLabForm()
@@ -2303,7 +2357,7 @@ class Admin extends AdminModule
     /* Start Penjab Section */
     public function getPenjab()
     {
-      $this->core->addJS(url([ADMIN, 'master', 'penjabjs']), 'footer');
+      $this->core->addJS(url([ADMIN, 'master', 'penjabjs']) . '&v=2', 'footer');
       $return = $this->penjab->getIndex();
       return $this->draw('penjab.html', [
         'penjab' => $return
@@ -3588,7 +3642,7 @@ class Admin extends AdminModule
     public function getSnomed()
     {
       $this->_addHeaderFiles();
-      $this->core->addJS(url([ADMIN, 'master', 'snomedjs']), 'footer');
+      $this->core->addJS(url([ADMIN, 'master', 'snomedjs']) . '&v=3', 'footer');
       $return = $this->snomed->getIndex();
       return $this->draw('snomed.html', [
         'snomed' => $return
@@ -4207,7 +4261,7 @@ class Admin extends AdminModule
     public function getLoincLab()
     {
       $this->_addHeaderFiles();
-      $this->core->addJS(url([ADMIN, 'master', 'loinclabjs']), 'footer');
+      $this->core->addJS(url([ADMIN, 'master', 'loinclabjs']) . '&v=3', 'footer');
       $return = $this->loinclab->getIndex();
       return $this->draw('loinclab.html', [
         'loinclab' => $return

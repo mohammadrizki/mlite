@@ -3,19 +3,20 @@ $("#notif").hide();
 $("#index").on('click', '#bukaform', function(){
   var baseURL = mlite.url + '/' + mlite.admin;
   $("#form").show().load(baseURL + '/master/poliklinikform?t=' + mlite.token);
-  $("#bukaform").val("Tutup Form");
+  $("#bukaform").attr({"aria-expanded": "true", "aria-label": "Tutup formulir", "title": "Tutup formulir"});
   $("#bukaform").attr("id", "tutupform");
 });
 
 $("#index").on('click', '#tutupform', function(){
   $("#form").hide();
-  $("#tutupform").val("Buka Form");
+  $("#tutupform").attr({"aria-expanded": "false", "aria-label": "Tambah poliklinik", "title": "Tambah poliklinik"});
   $("#tutupform").attr("id", "bukaform");
 });
 
 // tombol batal diklik
 $("#form").on("click", "#batal", function(event){
-  bersih();
+  $("#tutupform").trigger("click");
+  $("#bukaform").focus();
 });
 
 // tombol simpan diklik
@@ -39,7 +40,7 @@ $("#form").on("click", "#simpan", function(event){
   } ,function(data) {
       $("#display").show().load(baseURL + '/master/poliklinikdisplay?t=' + mlite.token);
       $("#form").hide();
-      $("#tutupform").val("Buka Form");
+      $("#tutupform").attr({"aria-expanded": "false", "aria-label": "Tambah poliklinik", "title": "Tambah poliklinik"});
       $("#tutupform").attr("id", "bukaform");
       $('#notif').html("<div class=\"alert alert-success alert-dismissible fade in\" role=\"alert\" style=\"border-radius:0px;margin-top:-15px;\">"+
       "Data telah disimpan!"+
@@ -59,7 +60,7 @@ $("#display").on("click", ".edit", function(event){
     console.log(data);
     // tampilkan data
     $("#form").html(data).show();
-    $("#bukaform").val("Tutup Form");
+    $("#bukaform").attr({"aria-expanded": "true", "aria-label": "Tutup formulir", "title": "Tutup formulir"});
     $("#bukaform").attr("id", "tutupform");
   });
 });
@@ -81,7 +82,7 @@ $("#form").on("click","#hapus", function(event){
       } ,function(data) {
         // sembunyikan form, tampilkan data yang sudah di perbaharui, tampilkan notif
         $("#form").hide();
-        $("#tutupform").val("Buka Form");
+        $("#tutupform").attr({"aria-expanded": "false", "aria-label": "Tambah poliklinik", "title": "Tambah poliklinik"});
         $("#tutupform").attr("id", "bukaform");
         $("#display").load(baseURL + '/master/poliklinikdisplay?t=' + mlite.token);
         $('#notif').html("<div class=\"alert alert-danger alert-dismissible fade in\" role=\"alert\" style=\"border-radius:0px;margin-top:-15px;\">"+
@@ -125,11 +126,3 @@ $("#display").on("click", ".halaman",function(event){
 
 });
 // end halaman
-
-function bersih(){
-  $('input:text[name=kd_poli]').val("").removeAttr('disabled');
-  $('input:text[name=nm_poli]').val("");
-  $('input:text[name=registrasi]').val("");
-  $('input:text[name=registrasilama]').val("");
-  $('select[name=status]').val("");
-}

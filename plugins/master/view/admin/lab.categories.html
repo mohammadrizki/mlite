@@ -1,28 +1,81 @@
-<div class="panel panel-default">
-  <div class="panel-heading"><h3 class="panel-title">Kategori Layanan Laboratorium</h3></div>
-  <div class="panel-body">
-    <form method="post" action="{?=url([ADMIN,'master','kategorilabsave'])?}" class="form-inline">
-      <input type="hidden" name="csrf" value="{$csrf}">
-      <label>Kode <input class="form-control" name="code" maxlength="32" required></label>
-      <label>Nama <input class="form-control" name="name" maxlength="100" required></label>
-      <button class="btn btn-primary" name="operation" value="add">Tambah kategori</button>
-    </form>
-    <hr>
-    {loop: $categories}
-    <form method="post" action="{?=url([ADMIN,'master','kategorilabsave'])?}" class="form-inline form-group">
-      <input type="hidden" name="csrf" value="{$csrf}">
-      <input type="hidden" name="code" value="{$value.kode}">
-      <strong>{$value.kode}</strong>
-      <label>Nama <input class="form-control" name="name" maxlength="100" value="{$value.nama}" required></label>
-      <label>Status
-        <select name="active" class="form-control">
-          <option value="1" {if: $value.aktif == '1'}selected{/if}>Aktif</option>
-          <option value="0" {if: $value.aktif == '0'}selected{/if}>Tidak aktif</option>
-        </select>
-      </label>
-      <button class="btn btn-default" name="operation" value="edit">Simpan</button>
-      <button class="btn btn-danger" name="operation" value="delete" {if: $value.pernah_dipakai == '1'}disabled title="Kategori sudah digunakan"{/if} formnovalidate onclick="return window.confirm('Hapus kategori ini?')">Hapus</button>
-    </form>
-    {/loop}
+<div class="mlite-module lab-workspace lab-module-workspace">
+  <header class="lab-workspace-toolbar">
+    <h3 id="lab-category-title">Kategori Layanan Laboratorium</h3>
+    <div class="lab-workspace-actions">
+      <a class="btn btn-default" href="{?=url([ADMIN,'master','pengaturanlab'])?}">Pengaturan Laboratorium</a>
+      <button type="button" id="lab-category-toggle" class="btn lab-action lab-action-add" aria-label="Tambah kategori" title="Tambah kategori" aria-controls="lab-category-new-row" aria-expanded="false"><i class="fa fa-plus" aria-hidden="true"></i></button>
+    </div>
+  </header>
+  <div class="lab-module-body">
+    <div class="table-responsive">
+      <table class="table lab-workflow-table lab-category-table" aria-labelledby="lab-category-title">
+        <thead>
+          <tr>
+            <th scope="col">Kode</th>
+            <th scope="col">Nama</th>
+            <th scope="col">Status</th>
+            <th scope="col" class="text-right">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr id="lab-category-new-row" hidden>
+            <td><input class="form-control" name="code" form="lab-category-add" aria-label="Kode kategori baru" placeholder="Kode baru" maxlength="32" required></td>
+            <td><input class="form-control" name="name" form="lab-category-add" aria-label="Nama kategori baru" placeholder="Nama kategori baru" maxlength="100" required></td>
+            <td>Aktif</td>
+            <td class="text-right">
+              <form id="lab-category-add" method="post" action="{?=url([ADMIN,'master','kategorilabsave'])?}">
+                <input type="hidden" name="csrf" value="{$csrf}">
+                <div class="lab-action-group">
+                  <button type="submit" class="btn lab-action lab-action-save" aria-label="Simpan kategori baru" title="Simpan kategori baru" name="operation" value="add"><i class="fa fa-save" aria-hidden="true"></i></button>
+                  <button type="button" id="lab-category-cancel" class="btn lab-action lab-action-cancel" aria-label="Batal tambah kategori" title="Batal"><i class="fa fa-times" aria-hidden="true"></i></button>
+                </div>
+              </form>
+            </td>
+          </tr>
+          {loop: $categories}
+          <tr>
+            <th scope="row">{$value.kode}</th>
+            <td><input class="form-control" name="name" form="lab-category-row-{$value.kode}" aria-label="Nama kategori {$value.kode}" maxlength="100" value="{$value.nama}" required></td>
+            <td>
+              <select class="form-control" name="active" form="lab-category-row-{$value.kode}" aria-label="Status kategori {$value.kode}">
+                <option value="1" {if: $value.aktif == '1'}selected{/if}>Aktif</option>
+                <option value="0" {if: $value.aktif == '0'}selected{/if}>Tidak aktif</option>
+              </select>
+            </td>
+            <td class="text-right">
+              <form id="lab-category-row-{$value.kode}" method="post" action="{?=url([ADMIN,'master','kategorilabsave'])?}">
+                <input type="hidden" name="csrf" value="{$csrf}">
+                <input type="hidden" name="code" value="{$value.kode}">
+                <div class="lab-action-group">
+                  <button type="submit" class="btn lab-action lab-action-save" aria-label="Simpan kategori {$value.kode}" title="Simpan kategori" name="operation" value="edit"><i class="fa fa-save" aria-hidden="true"></i></button>
+                  <button type="submit" class="btn lab-action lab-action-delete" aria-label="Hapus kategori {$value.kode}" name="operation" value="delete" {if: $value.pernah_dipakai == '1'}disabled title="Kategori sudah digunakan"{else}title="Hapus kategori"{/if} formnovalidate onclick="return window.confirm('Hapus kategori ini?')"><i class="fa fa-trash" aria-hidden="true"></i></button>
+                </div>
+              </form>
+            </td>
+          </tr>
+          {/loop}
+        </tbody>
+      </table>
+    </div>
   </div>
 </div>
+<script>
+  (() => {
+    const add = document.getElementById('lab-category-toggle');
+    const row = document.getElementById('lab-category-new-row');
+    const cancel = document.getElementById('lab-category-cancel');
+
+    add.addEventListener('click', () => {
+      row.hidden = false;
+      add.setAttribute('aria-expanded', 'true');
+      row.querySelector('[name=code]').focus();
+    });
+
+    cancel.addEventListener('click', () => {
+      cancel.form.reset();
+      row.hidden = true;
+      add.setAttribute('aria-expanded', 'false');
+      add.focus();
+    });
+  })();
+</script>

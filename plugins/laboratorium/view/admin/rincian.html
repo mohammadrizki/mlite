@@ -1,4 +1,5 @@
-<h4>Rincian Pemeriksaan</h4>
+<section class="lab-visit-details" aria-labelledby="lab-visit-details-heading">
+<h4 class="lab-form-heading" id="lab-visit-details-heading">Rincian Pemeriksaan</h4>
 <div id="lab-final-feedback" role="status" tabindex="-1"></div>
 {if: $billing_parsial_enabled == 'true'}
 <div class="row" style="margin-bottom:10px;">
@@ -13,7 +14,7 @@
 </div>
 {/if}
 <div class="table-responsive no-margin">
-  <table class="table table-striped table-bordered no-padding" width="100%">
+  <table class="table lab-workflow-table no-padding" width="100%">
     <thead>
       <tr>
         <th width="20px;">No.</th>
@@ -36,15 +37,16 @@
           Pelaksana: {if: $value.actual_mode === 'external'}Rujuk Eksternal — {$value.actual_partner_name}{else}Dikerjakan Sendiri{/if}
         </td>
         <td colspan="2">
-          {if: empty($value.finalized_at)}
-          <button type="button" class="btn btn-danger btn-xs {if: $this->core->getUserInfo('role') != 'admin'}disabled{else}hapus_laboratorium{/if}" data-no_rawat="{?=isset_or($value.no_rawat)?}" data-tgl_periksa="{?=isset_or($value.tgl_periksa)?}" data-jam_periksa="{?=isset_or($value.jam)?}" data-kd_jenis_prw="{?=isset_or($value.kd_jenis_prw)?}"><i class="fa fa-close"></i><span class="hidden-xs"> Hapus</span></button>
-          {if: $can_edit_results}
-          <button type="button" class="btn btn-success btn-xs lab-finalize" data-no_rawat="{$value.no_rawat}" data-kd_jenis_prw="{$value.kd_jenis_prw}" data-tgl_periksa="{$value.tgl_periksa}" data-jam="{$value.jam}">Finalisasi</button>
-          {/if}
-          {else}
-          <span class="label label-success">Final {$value.finalized_at}</span>
-          {/if}
-          <button type="button" name="button" class="btn btn-primary btn-xs cetak_hasil" data-tgl_periksa="{?=isset_or($value.tgl_periksa)?}" data-jam_periksa="{?=isset_or($value.jam)?}"><i class="fa fa-print"></i><span class="hidden-xs"> Cetak Hasil</span></button>
+          {if: !empty($value.finalized_at)}<span class="label label-success">Final {$value.finalized_at}</span>{/if}
+          <div class="lab-action-group">
+            {if: empty($value.finalized_at)}
+            <button type="button" aria-label="Hapus pemeriksaan" title="Hapus pemeriksaan" class="btn lab-action lab-action-delete {if: $this->core->getUserInfo('role') != 'admin'}disabled{else}hapus_laboratorium{/if}" {if: $this->core->getUserInfo('role') != 'admin'}disabled{/if} data-no_rawat="{?=isset_or($value.no_rawat)?}" data-tgl_periksa="{?=isset_or($value.tgl_periksa)?}" data-jam_periksa="{?=isset_or($value.jam)?}" data-kd_jenis_prw="{?=isset_or($value.kd_jenis_prw)?}"><i class="fa fa-trash" aria-hidden="true"></i></button>
+            {if: $can_edit_results}
+            <button type="button" aria-label="Finalisasi hasil" title="Finalisasi hasil" class="btn lab-action lab-action-save lab-finalize" data-no_rawat="{$value.no_rawat}" data-kd_jenis_prw="{$value.kd_jenis_prw}" data-tgl_periksa="{$value.tgl_periksa}" data-jam="{$value.jam}"><i class="fa fa-lock" aria-hidden="true"></i></button>
+            {/if}
+            {/if}
+            <button type="button" aria-label="Cetak hasil" title="Cetak hasil" name="button" class="btn lab-action lab-action-view cetak_hasil" data-tgl_periksa="{?=isset_or($value.tgl_periksa)?}" data-jam_periksa="{?=isset_or($value.jam)?}"><i class="fa fa-print" aria-hidden="true"></i></button>
+          </div>
         </td>
       </tr>
       {loop: $value.detail_periksa_lab as $data2}
@@ -117,9 +119,9 @@
   </table>
 </div>
 {if: $billing_parsial_enabled == 'true' && isset_or($parsial_history)}
-<h4>Riwayat Pembayaran Parsial</h4>
+<h4 class="lab-subsection-heading">Riwayat Pembayaran Parsial</h4>
 <div class="table-responsive no-margin" style="margin-bottom:15px;">
-  <table class="table table-striped table-bordered no-padding" width="100%">
+  <table class="table lab-workflow-table no-padding" width="100%">
     <thead>
       <tr>
         <th width="30px;">No</th>
@@ -139,8 +141,10 @@
         <td>{?=isset_or($value.metode)?}</td>
         <td>Rp. <span class="pull-right">{?= number_format(isset_or($value.jumlah_bayar,0),2,',','.')?}</span></td>
         <td width="150px;">
-          <a class="btn btn-default btn-xs" target="_blank" href="{?=url([ADMIN,'laboratorium','notaparsial'])?}&show=kecil&pembayaran_id={?=isset_or($value.id)?}"><i class="fa fa-print"></i> Kecil</a>
-          <a class="btn btn-info btn-xs" target="_blank" href="{?=url([ADMIN,'laboratorium','notaparsial'])?}&show=besar&pembayaran_id={?=isset_or($value.id)?}"><i class="fa fa-print"></i> Besar</a>
+          <div class="lab-action-group">
+            <a class="btn lab-action lab-action-view" aria-label="Cetak nota kecil" title="Cetak nota kecil" target="_blank" href="{?=url([ADMIN,'laboratorium','notaparsial'])?}&show=kecil&pembayaran_id={?=isset_or($value.id)?}"><i class="fa fa-file-text-o" aria-hidden="true"></i></a>
+            <a class="btn lab-action lab-action-view" aria-label="Cetak nota besar" title="Cetak nota besar" target="_blank" href="{?=url([ADMIN,'laboratorium','notaparsial'])?}&show=besar&pembayaran_id={?=isset_or($value.id)?}"><i class="fa fa-print" aria-hidden="true"></i></a>
+          </div>
         </td>
       </tr>
       {/loop}
@@ -151,11 +155,9 @@
   </table>
 </div>
 {/if}
-<br>
-<br>
-<h4>e-Laboratorium</h4>
+<h4 class="lab-subsection-heading">Permintaan e-Laboratorium</h4>
 <div class="table-responsive no-margin">
-  <table class="table table-striped table-bordered no-padding" width="100%">
+  <table class="table lab-workflow-table no-padding" width="100%">
     <thead>
       <tr>
         <th>Nama Dokter</th>
@@ -172,10 +174,12 @@
         <td>{?=isset_or($value.tgl_permintaan)?} {?=isset_or($value.jam_permintaan)?}</td>
         <td>
           <!--<button type="button" class="btn btn-danger btn-xs {if: $value.tgl_sampel  !=  '0000-00-00' || $value.jam_sampel  !=  '00:00:00'}disabled{else}hapus_permintaan_lab{/if}" data-no_rawat="{?=isset_or($value.no_rawat)?}" data-tgl_permintaan="{?=isset_or($value.tgl_permintaan)?}" data-jam_permintaan="{?=isset_or($value.jam_permintaan)?}" data-noorder="{?=isset_or($value.noorder)?}"><i class="fa fa-trash"></i><span class="hidden-xs"> Hapus</span></button>-->
-          {if: $this->core->checkPermission($this->core->getUserInfo('username'), 'can_update', 'laboratorium') == true || $this->core->checkPermission($this->core->getUserInfo('username'), 'can_update', 'laboratorium') == true}
-          <button type="button" class="btn btn-success btn-xs {if: $value.tgl_sampel  !=  '0000-00-00' || $value.jam_sampel  !=  '00:00:00'}disabled{else}validasi_permintaan_lab{/if}" data-no_rawat="{?=isset_or($value.no_rawat)?}" data-tgl_permintaan="{?=isset_or($value.tgl_permintaan)?}" data-jam_permintaan="{?=isset_or($value.jam_permintaan)?}" data-noorder="{?=isset_or($value.noorder)?}"><i class="fa fa-check"></i><span class="hidden-xs"> Validasi</span></button>
-          {/if}
-          <button type="button" name="button" class="btn btn-primary btn-xs cetak_permintaan" data-noorder="{?=isset_or($value.noorder)?}"><i class="fa fa-print"></i><span class="hidden-xs"> Cetak Permintaan</span></button>
+          <div class="lab-action-group">
+            {if: $this->core->checkPermission($this->core->getUserInfo('username'), 'can_update', 'laboratorium') == true || $this->core->checkPermission($this->core->getUserInfo('username'), 'can_update', 'laboratorium') == true}
+            <button type="button" aria-label="Validasi permintaan" title="Validasi permintaan" class="btn lab-action lab-action-save {if: $value.tgl_sampel  !=  '0000-00-00' || $value.jam_sampel  !=  '00:00:00'}disabled{else}validasi_permintaan_lab{/if}" {if: $value.tgl_sampel  !=  '0000-00-00' || $value.jam_sampel  !=  '00:00:00'}disabled{/if} data-no_rawat="{?=isset_or($value.no_rawat)?}" data-tgl_permintaan="{?=isset_or($value.tgl_permintaan)?}" data-jam_permintaan="{?=isset_or($value.jam_permintaan)?}" data-noorder="{?=isset_or($value.noorder)?}"><i class="fa fa-check" aria-hidden="true"></i></button>
+            {/if}
+            <button type="button" aria-label="Cetak permintaan" title="Cetak permintaan" name="button" class="btn lab-action lab-action-view cetak_permintaan" data-noorder="{?=isset_or($value.noorder)?}"><i class="fa fa-print" aria-hidden="true"></i></button>
+          </div>
         </td>
       </tr>
       <tr>
@@ -204,7 +208,7 @@
         </tr>
         <tr>
           <td colspan="4">
-            <table class="table table-striped table-bordered table-condensed">
+            <table class="table lab-workflow-table table-condensed">
               <tr>
                 <th>Pemeriksaan</th>
                 <th>Satuan</th>
@@ -233,8 +237,9 @@
     </tbody>
   </table>
 </div>
+</section>
 <!-- Modal -->
-<div class="modal fade" id="detailModal" tabindex="-1" role="dialog">
+<div class="modal fade" id="detailModal" tabindex="-1" role="dialog" aria-labelledby="lab-order-detail-title">
     <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
             ...

@@ -1,70 +1,64 @@
-<div class="row">
-  <div class="col-md-12">
-    <div class="panel panel-default">
-      <div class="panel-body">
-        <form id="loinclab_form">
-          <div class="row">
-            <div class="col-md-4">
-              <div class="form-group">
-                <label>LOINC Code</label>
-                <input type="text" name="Code" class="form-control" value="{$loinclab.form.Code}" required {if: !empty($loinclab.form.Code)}readonly{/if}>
-              </div>
-            </div>
-            <div class="col-md-8">
-              <div class="form-group">
-                <label>Display</label>
-                <input type="text" name="Display" class="form-control" value="{$loinclab.form.Display}" required>
-              </div>
-            </div>
-          </div>
-          <div class="row">
-            <div class="col-md-6">
-              <div class="form-group">
-                <label>Component</label>
-                <input type="text" name="Component" class="form-control" value="{$loinclab.form.Component}">
-              </div>
-            </div>
-            <div class="col-md-6">
-              <div class="form-group">
-                <label>System</label>
-                <input type="text" name="System" class="form-control" value="{$loinclab.form.System}">
-              </div>
-            </div>
-          </div>
-          <div class="row">
-            <div class="col-md-3">
-              <div class="form-group">
-                <label>Property</label>
-                <input type="text" name="Property" class="form-control" value="{$loinclab.form.Property}">
-              </div>
-            </div>
-            <div class="col-md-3">
-              <div class="form-group">
-                <label>Timing</label>
-                <input type="text" name="Timing" class="form-control" value="{$loinclab.form.Timing}">
-              </div>
-            </div>
-            <div class="col-md-3">
-              <div class="form-group">
-                <label>Scale</label>
-                <input type="text" name="Scale" class="form-control" value="{$loinclab.form.Scale}">
-              </div>
-            </div>
-            <div class="col-md-3">
-              <div class="form-group">
-                <label>Method</label>
-                <input type="text" name="Method" class="form-control" value="{$loinclab.form.Method}">
-              </div>
-            </div>
-          </div>
-          <div class="form-group">
-            <label>Code System</label>
-            <input type="text" name="CodeSystem" class="form-control" value="{$loinclab.form.CodeSystem}">
-          </div>
-          <button type="submit" class="btn btn-primary">Simpan</button>
-          <button type="button" class="btn btn-default" id="tutupform_btn">Batal</button>
-        </form>
+<form id="loinclab_form" class="lab-workflow-form lab-catalog-form">
+  <div class="row">
+    <div class="col-md-4">
+      <div class="form-group">
+        <label for="loinc-Code">LOINC Code</label>
+        <input type="text" id="loinc-Code" name="Code" class="form-control" value="{$loinclab.form.Code}" required {if: !empty($loinclab.form.Code)}readonly{/if}>
+      </div>
+    </div>
+    <div class="col-md-8">
+      <div class="form-group">
+        <label for="loinc-Display">Display</label>
+        <input type="text" id="loinc-Display" name="Display" class="form-control" value="{$loinclab.form.Display}" required>
       </div>
     </div>
   </div>
-</div>
+  <div class="row">
+    <div class="col-md-6">
+      <div class="form-group">
+        <label for="loinc-Component">Component</label>
+        <input type="text" id="loinc-Component" name="Component" class="form-control" value="{$loinclab.form.Component}">
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="form-group">
+        <label for="loinc-System">System</label>
+        <input type="text" id="loinc-System" name="System" class="form-control" value="{$loinclab.form.System}">
+      </div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="col-md-3">
+      <div class="form-group">
+        <label for="loinc-Property">Property</label>
+        <input type="text" id="loinc-Property" name="Property" class="form-control" value="{$loinclab.form.Property}">
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="form-group">
+        <label for="loinc-Timing">Timing</label>
+        <input type="text" id="loinc-Timing" name="Timing" class="form-control" value="{$loinclab.form.Timing}">
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="form-group">
+        <label for="loinc-Scale">Scale</label>
+        <input type="text" id="loinc-Scale" name="Scale" class="form-control" value="{$loinclab.form.Scale}">
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="form-group">
+        <label for="loinc-Method">Method</label>
+        <input type="text" id="loinc-Method" name="Method" class="form-control" value="{$loinclab.form.Method}">
+      </div>
+    </div>
+  </div>
+  <div class="form-group">
+    <label for="loinc-CodeSystem">Code System</label>
+    <input type="text" id="loinc-CodeSystem" name="CodeSystem" class="form-control" value="{$loinclab.form.CodeSystem}">
+  </div>
+  <div class="lab-workflow-actions">
+    <button type="submit" class="btn btn-primary" aria-label="Simpan" title="Simpan"><i class="fa fa-save" aria-hidden="true"></i> Simpan</button>
+    <button type="button" class="btn btn-default" id="tutupform_btn" aria-label="Batal" title="Batal"><i class="fa fa-times" aria-hidden="true"></i> Batal</button>
+  </div>
+</form>

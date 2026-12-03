@@ -1,8 +1,10 @@
-<div class="mlite-module">
-<div class="panel panel-default">
-  <div class="panel-heading"><h3 class="panel-title">Rekap Rujukan Eksternal</h3></div>
-  <div class="panel-body">
-    <form method="get" action="{?=url()?}/{?=ADMIN?}/laboratorium/rekaprujukan" class="form-inline form-group">
+<section class="mlite-module lab-workspace lab-module-workspace" aria-labelledby="lab-referral-title">
+  <header class="lab-workspace-toolbar">
+    <h3 id="lab-referral-title">Rekap Rujukan Eksternal</h3>
+    <a class="btn btn-default btn-sm" href="{?=url([ADMIN,'laboratorium','manage'])?}">Daftar Kunjungan</a>
+  </header>
+  <div class="lab-module-body">
+    <form method="get" action="{?=url()?}/{?=ADMIN?}/laboratorium/rekaprujukan" class="lab-referral-filters">
       <input type="hidden" name="t" value="{$token}">
       <label>Dari <input type="date" class="form-control" name="from" value="{$filters.from}" required></label>
       <label>Sampai <input type="date" class="form-control" name="to" value="{$filters.to}" required></label>
@@ -40,5 +42,4 @@
     {if: $next}<a href="{$next}" class="btn btn-default">Berikutnya</a>{/if}
     {/if}
   </div>
-</div>
-</div>
+</section>

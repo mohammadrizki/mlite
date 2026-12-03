@@ -6,18 +6,18 @@ $(document).ready(function() {
     // Toggle Form
     $("#index").on('click', '#bukaform', function() {
         $("#form").show().load(baseURL + '/master/loinclabform?t=' + mlite.token);
-        $(this).val("Tutup Form").attr("id", "tutupform");
+        $(this).attr({"id": "tutupform", "aria-expanded": "true"});
     });
 
     $("#index").on('click', '#tutupform', function() {
         $("#form").hide();
-        $(this).val("Buka Form").attr("id", "bukaform");
+        $(this).attr({"id": "bukaform", "aria-expanded": "false"}).focus();
     });
 
     // Cancel Button
     $("#form").on("click", "#tutupform_btn", function() {
         $("#form").hide();
-        $("#tutupform").val("Buka Form").attr("id", "bukaform");
+        $("#tutupform").attr({"id": "bukaform", "aria-expanded": "false"}).focus();
     });
 
     // Save
@@ -26,7 +26,7 @@ $(document).ready(function() {
         $.post(baseURL + '/master/loinclabsave?t=' + mlite.token, $(this).serialize(), function() {
             $(".display").load(baseURL + '/master/loinclabdisplay?t=' + mlite.token);
             $("#form").hide();
-            $("#tutupform").val("Buka Form").attr("id", "bukaform");
+            $("#tutupform").attr({"id": "bukaform", "aria-expanded": "false"}).focus();
             $('#notif').html('<div class="alert alert-success alert-dismissible fade in" role="alert" style="border-radius:0px;margin-top:-15px;">Data telah disimpan!<button type="button" class="close" data-dismiss="alert" aria-label="Close">&times;</button></div>').show();
         });
     });
@@ -37,7 +37,7 @@ $(document).ready(function() {
         var code = $(this).data("code");
         $("#form").load(baseURL + '/master/loinclabform?t=' + mlite.token, {Code: code}, function() {
             $(this).show();
-            $("#bukaform").val("Tutup Form").attr("id", "tutupform");
+            $("#bukaform").attr({"id": "tutupform", "aria-expanded": "true"});
         });
     });
 

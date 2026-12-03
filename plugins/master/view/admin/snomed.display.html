@@ -1,6 +1,5 @@
-<div id="display">
   <div class="table-responsive no-margin">
-    <table class="table table-striped no-padding">
+    <table class="table lab-workflow-table no-padding">
       <thead>
         <tr>
           <th>Kode</th>
@@ -11,12 +10,13 @@
       <tbody>
         {if: $snomed.list}
         {loop: $snomed.list}
-        <tr class="edit" data-id="{$value.id}" data-kode="{$value.kode}">
+        <tr>
           <td>{$value.kode}</td>
           <td>{$value.istilah}</td>
           <td class="text-right">
-            <div class="btn-group">
-              <button class="btn btn-danger btn-xs hapus" data-id="{$value.id}">Hapus</button>
+            <div class="lab-action-group">
+              <button type="button" class="btn lab-action lab-action-edit edit" data-id="{$value.id}" aria-label="Sunting istilah" title="Sunting istilah"><i class="fa fa-pencil" aria-hidden="true"></i></button>
+              <button type="button" class="btn lab-action lab-action-delete hapus" data-id="{$value.id}" aria-label="Hapus istilah" title="Hapus istilah"><i class="fa fa-trash" aria-hidden="true"></i></button>
             </div>
           </td>
         </tr>
@@ -58,7 +58,3 @@
       </ul>
     </div>
   </nav>
-</div>
-<script type="text/javascript">
-  $(".alert-dismissible").fadeTo(3000, 500).slideUp(500);
-</script>

@@ -1,99 +1,58 @@
-<div class="row" id="manage" style="margin-bottom:100px;">
-  <div class="col-md-12">
-    <div class="panel panel-default">
-      <div class="panel-heading">
-        {if: $type == 'ranap'}
-        <div class="btn-group pull-right" style="height: 38px;margin-top:-8px;background-color: #ffffff; border-left: 1px solid #dddddd;border-top: 1px solid #dddddd;border-right: 1px solid #dddddd;border-bottom: 1px solid #ffffff;">
-          <span class="btn btn-sm dropdown-toggle" data-toggle="dropdown">
-            <i class="fa fa-calendar"></i><span class="hidden-xs"> Periode Rawat Inap</span>
-          </span>
-          <ul class="dropdown-menu dropdown-menu-right">
-            <li style="padding-left:5px;padding-right:5px;">
-              <input type="hidden" name="status" value="{?=isset_or($type)?}">
-              <input type="text" id="periode_rawat_jalan" class="form-control periode_rawat_jalan" name="periode_rawat_jalan" required>
-            </li>
-            <li style="padding-left:5px;padding-right:5px;margin-top:5px;">
-              <input type="text" id="periode_rawat_jalan_akhir" class="form-control periode_rawat_jalan" name="periode_rawat_jalan_akhir" required>
-            </li>
-            <li style="padding-left:5px;padding-right:5px;margin-top:5px;">
-              <div id="submit_periode_rawat_jalan" class="btn btn-primary btn-block" style="text-align: left !important;">Semua</div>
-            </li>
-            <li style="padding-left:5px;padding-right:5px;margin-top:5px;">
-              <div id="belum_periode_rawat_jalan" class="btn btn-primary btn-block" style="text-align: left !important;">Dirawat</div>
-            </li>
-            <li style="padding-left:5px;padding-right:5px;margin-top:5px;">
-              <div id="selesai_periode_rawat_jalan" class="btn btn-primary btn-block" style="text-align: left !important;">Tanggal Masuk</div>
-            </li>
-            <li style="padding-left:5px;padding-right:5px;margin-top:5px;">
-              <div id="lunas_periode_rawat_jalan" class="btn btn-primary btn-block" style="text-align: left !important;">Tanggal Pulang</div>
-            </li>
-          </ul>
-        </div>
-        <div class="btn-group pull-right" style="height: 38px;margin-top:-8px;margin-right: 5px;border-left: 1px solid #dddddd;border-top: 1px solid #dddddd;border-right: 1px solid #dddddd;border-bottom: 1px solid #dddddd;">
-          <span class="btn btn-sm">
-            <a href="{?=url([ADMIN,'radiologi','manage'])?}"><i class="fa fa-wheelchair"></i><span class="hidden-xs" style="font-size: 14px;"> Rawat Jalan</span></a>
-          </span>
-        </div>
-        {else}
-        <div class="btn-group pull-right" style="height: 38px;margin-top:-8px;background-color: #ffffff; border-left: 1px solid #dddddd;border-top: 1px solid #dddddd;border-right: 1px solid #dddddd;border-bottom: 1px solid #ffffff;">
-          <span class="btn btn-sm dropdown-toggle" data-toggle="dropdown">
-            <i class="fa fa-calendar"></i><span class="hidden-xs"> Periode Rawat Jalan</span>
-          </span>
-          <ul class="dropdown-menu dropdown-menu-right">
-            <li style="padding-left:5px;padding-right:5px;">
-              <input type="hidden" name="status" value="{?=isset_or($type)?}">
-              <input type="text" id="periode_rawat_jalan" class="form-control periode_rawat_jalan" name="periode_rawat_jalan" required>
-            </li>
-            <li style="padding-left:5px;padding-right:5px;margin-top:5px;">
-              <input type="text" id="periode_rawat_jalan_akhir" class="form-control periode_rawat_jalan" name="periode_rawat_jalan_akhir" required>
-            </li>
-            <li style="padding-left:5px;padding-right:5px;margin-top:5px;">
-              <div id="submit_periode_rawat_jalan" class="btn btn-primary btn-block" style="text-align: left !important;">Semua</div>
-            </li>
-            <li style="padding-left:5px;padding-right:5px;margin-top:5px;">
-              <div id="belum_periode_rawat_jalan" class="btn btn-primary btn-block" style="text-align: left !important;">Belum Diperiksa</div>
-            </li>
-            <li style="padding-left:5px;padding-right:5px;margin-top:5px;">
-              <div id="selesai_periode_rawat_jalan" class="btn btn-primary btn-block" style="text-align: left !important;">Selesai Diperiksa</div>
-            </li>
-            <li style="padding-left:5px;padding-right:5px;margin-top:5px;">
-              <div id="lunas_periode_rawat_jalan" class="btn btn-primary btn-block" style="text-align: left !important;">Sudah Bayar</div>
-            </li>
-          </ul>
-        </div>
-        <div class="btn-group pull-right" style="height: 38px;margin-top:-8px;margin-right: 5px;border-left: 1px solid #dddddd;border-top: 1px solid #dddddd;border-right: 1px solid #dddddd;border-bottom: 1px solid #dddddd;">
-          <span class="btn btn-sm">
-            <a href="{?=url([ADMIN,'radiologi','manage','ranap'])?}"><i class="fa fa-hotel"></i><span class="hidden-xs" style="font-size: 14px;"> Rawat Inap</span></a>
-          </span>
-        </div>
-        {/if}
-        <h3 class="panel-title">Kelola Pasien</h3>
-      </div>
-      <div class="panel-body">
-        <div class="row">
-          <div id="notif"></div>
-        </div>
-        {if: $this->core->getUserInfo('role') == 'admin' || $this->core->getUserInfo('role') == 'rekammedis'}
-        <div class="row">
-          <div id="form">
-            {include: ../plugins/radiologi/view/admin/form.html}
+<div class="mlite-module lab-workspace lab-module-workspace" id="manage">
+  <header class="lab-workspace-toolbar">
+    <h3>Daftar Kunjungan Radiologi</h3>
+    <div class="lab-workspace-actions">
+      <div class="btn-group mlite-module-period">
+        <button type="button" class="btn btn-primary btn-sm dropdown-toggle" data-toggle="dropdown" aria-expanded="false">
+          <i class="fa fa-calendar" aria-hidden="true"></i> Periode <span class="caret" aria-hidden="true"></span>
+        </button>
+        <div class="dropdown-menu dropdown-menu-right lab-period-menu">
+          <input type="hidden" name="status" value="{?=isset_or($type)?}">
+          <label for="periode_rawat_jalan">Dari</label>
+          <input type="text" id="periode_rawat_jalan" class="form-control periode_rawat_jalan" name="periode_rawat_jalan" required>
+          <label for="periode_rawat_jalan_akhir">Sampai</label>
+          <input type="text" id="periode_rawat_jalan_akhir" class="form-control periode_rawat_jalan" name="periode_rawat_jalan_akhir" required>
+          <div class="lab-period-actions">
+            <button type="button" id="submit_periode_rawat_jalan" class="btn btn-default btn-block">Semua</button>
+            <button type="button" id="belum_periode_rawat_jalan" class="btn btn-default btn-block">{if: $type == 'ranap'}Dirawat{else}Belum Diperiksa{/if}</button>
+            <button type="button" id="selesai_periode_rawat_jalan" class="btn btn-default btn-block">{if: $type == 'ranap'}Tanggal Masuk{else}Selesai Diperiksa{/if}</button>
+            <button type="button" id="lunas_periode_rawat_jalan" class="btn btn-default btn-block">{if: $type == 'ranap'}Tanggal Pulang{else}Sudah Bayar{/if}</button>
           </div>
         </div>
-        {/if}
-        <div id="radiologi" class="display">
-          {include: ../plugins/radiologi/view/admin/display.html}
-        </div>
-        <div class="row">
-          {include: ../plugins/radiologi/view/admin/form.rincian.html}
-          {if: $cek_vclaim}
-            {include: ../plugins/vclaim/view/admin/form.sep.html}
-          {/if}
-        </div>
-        <div>
-          <div id="rincian"></div>
-          <div id="sep"></div>
-        </div>
       </div>
+    </div>
+  </header>
+  <ul class="nav nav-tabs mlite-visit-tabs" aria-label="Jenis kunjungan">
+    <li class="mlite-visit-outpatient{if: $type != 'ranap'} active{/if}">
+      <a href="{?=url([ADMIN,'radiologi','manage'])?}" {if: $type != 'ranap'}aria-current="page"{/if}>Rawat Jalan</a>
+    </li>
+    <li class="mlite-visit-inpatient{if: $type == 'ranap'} active{/if}">
+      <a href="{?=url([ADMIN,'radiologi','manage','ranap'])?}" {if: $type == 'ranap'}aria-current="page"{/if}>Rawat Inap</a>
+    </li>
+  </ul>
+  <div class="lab-module-body mlite-attached-tabs-content">
+    <div class="row">
+      <div id="notif"></div>
+    </div>
+    {if: $this->core->getUserInfo('role') == 'admin' || $this->core->getUserInfo('role') == 'rekammedis'}
+    <div class="row">
+      <div id="form">
+        {include: ../plugins/radiologi/view/admin/form.html}
+      </div>
+    </div>
+    {/if}
+    <div id="radiologi" class="display">
+      {include: ../plugins/radiologi/view/admin/display.html}
+    </div>
+    <div class="row">
+      {include: ../plugins/radiologi/view/admin/form.rincian.html}
+      {if: $cek_vclaim}
+        {include: ../plugins/vclaim/view/admin/form.sep.html}
+      {/if}
+    </div>
+    <div>
+      <div id="rincian"></div>
+      <div id="sep"></div>
     </div>
   </div>
 </div>

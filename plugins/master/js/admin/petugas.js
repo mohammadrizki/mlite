@@ -3,13 +3,13 @@ $("#notif").hide();
 $("#index").on('click', '#bukaform', function(){
   var baseURL = mlite.url + '/' + mlite.admin;
   $("#form").show().load(baseURL + '/master/petugasform?t=' + mlite.token);
-  $("#bukaform").val("Tutup Form");
+  $("#bukaform").attr({"aria-expanded": "true", "aria-label": "Tutup formulir", "title": "Tutup formulir"});
   $("#bukaform").attr("id", "tutupform");
 });
 
 $("#index").on('click', '#tutupform', function(){
   $("#form").hide();
-  $("#tutupform").val("Buka Form");
+  $("#tutupform").attr({"aria-expanded": "false", "aria-label": "Tambah petugas", "title": "Tambah petugas"});
   $("#tutupform").attr("id", "bukaform");
 });
 
@@ -52,7 +52,7 @@ function feedbackPetugas(response) {
 
 function tutupFormPetugas() {
   $("#form").hide();
-  $("#tutupform").val("Buka Form").attr("id", "bukaform");
+  $("#tutupform").attr({"aria-expanded": "false", "aria-label": "Tambah petugas", "title": "Tambah petugas"}).attr("id", "bukaform").focus();
 }
 
 $("#form").on("click", "#batal", tutupFormPetugas);
@@ -91,7 +91,7 @@ $("#display").on("click", ".edit", function(event){
   $.post(url, {nip: nip} ,function(data) {
     // tampilkan data
     $("#form").html(data).show();
-    $("#bukaform").val("Tutup Form");
+    $("#bukaform").attr({"aria-expanded": "true", "aria-label": "Tutup formulir", "title": "Tutup formulir"});
     $("#bukaform").attr("id", "tutupform");
   });
 });

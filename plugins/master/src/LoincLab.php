@@ -51,44 +51,23 @@ class LoincLab
 
     public function anyDisplay()
     {
-        $perpage = '10';
-        $totalRecords = $this->db('mlite_loinc_lab')->count();
-        $offset         = 10;
-        $return['halaman']    = 1;
-        $return['jml_halaman']    = ceil($totalRecords / $offset);
-        $return['jumlah_data']    = $totalRecords;
-
-        $return['list'] = $this->db('mlite_loinc_lab')
-          ->desc('Code')
-          ->offset(0)
-          ->limit($perpage)
-          ->toArray();
-
-        if(isset($_POST['cari'])) {
-          $query = $this->db('mlite_loinc_lab')
-            ->like('Code', '%'.htmlspecialchars($_POST['cari'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'%')
-            ->orLike('Display', '%'.htmlspecialchars($_POST['cari'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'%')
-            ->orLike('Component', '%'.htmlspecialchars($_POST['cari'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'%');
-            
-          $jumlah_data = $query->count();
-          
-          $return['list'] = $query->desc('Code')
-            ->offset(0)
-            ->limit($perpage)
-            ->toArray();
-            
-          $return['jumlah_data'] = $jumlah_data;
-          $return['jml_halaman'] = ceil($jumlah_data / $offset);
+        $perPage = 10;
+        $search = is_string($_POST['cari'] ?? null) ? trim($_POST['cari']) : '';
+        $query = $this->db('mlite_loinc_lab');
+        if ($search !== '') {
+            $term = '%' . $search . '%';
+            $query->like('Code', $term)->orLike('Display', $term)->orLike('Component', $term);
         }
-        if(isset($_POST['halaman'])){
-          $offset     = (($_POST['halaman'] - 1) * $perpage);
-          $return['list'] = $this->db('mlite_loinc_lab')
-            ->desc('Code')
-            ->offset($offset)
-            ->limit($perpage)
-            ->toArray();
-          $return['halaman'] = $_POST['halaman'];
-        }
+
+        $total = $query->count();
+        $pages = max(1, (int) ceil($total / $perPage));
+        $page = max(1, min($pages, (int) ($_POST['halaman'] ?? 1)));
+        $return = [
+            'jumlah_data' => $total,
+            'jml_halaman' => $pages,
+            'halaman' => $page,
+            'list' => $query->desc('Code')->offset(($page - 1) * $perPage)->limit($perPage)->toArray(),
+        ];
 
         return htmlspecialchars_array($return);
     }

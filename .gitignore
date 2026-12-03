@@ -95,3 +95,4 @@ import_mysql_to_sqlite.py
 convert_mysql_to_sqlite.py
 docs/jual-tema-admin-modern.md
 docs/tema-admin-berbayar.md
+/node_modules/

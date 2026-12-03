@@ -417,7 +417,7 @@ class Admin extends AdminModule
 
         // MODULE SCRIPTS
         $this->core->addCSS(url([ADMIN, 'kepegawaian', 'css']));
-        $this->core->addJS(url([ADMIN, 'kepegawaian', 'javascript']), 'footer');
+        $this->core->addJS(url([ADMIN, 'kepegawaian', 'javascript']) . '&v=2', 'footer');
     }
 
 }

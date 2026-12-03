@@ -1,22 +1,25 @@
-<div id="display">
   <div class="table-responsive no-margin">
-    <table class="table table-striped no-padding">
+    <table class="table lab-workflow-table">
       <thead>
         <tr>
           <th>Kode Petugas</th>
           <th>Nama Petugas</th>
           <th>Jabatan</th>
           <th>Alamat</th>
+          <th scope="col" class="text-right">Aksi</th>
         </tr>
       </thead>
       <tbody>
         {if: $petugas.list}
         {loop: $petugas.list}
-        <tr class="edit" data-nip="{$value.nip}">
+        <tr>
           <td>{$value.nip}</td>
           <td>{$value.nama}</td>
           <td>{$value.nm_jbtn}</td>
           <td>{$value.alamat}</td>
+          <td class="text-right">
+            <button type="button" class="btn lab-action lab-action-edit edit" data-nip="{$value.nip}" aria-label="Sunting petugas" title="Sunting petugas"><i class="fa fa-pencil" aria-hidden="true"></i></button>
+          </td>
         </tr>
         {/loop}
         {else}
@@ -78,7 +81,6 @@
       </ul>
     </div>
   </nav>
-</div>
 <script type="text/javascript">
   $(".alert-dismissible").fadeTo(3000, 500).slideUp(500);
 </script>

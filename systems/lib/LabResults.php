@@ -21,7 +21,7 @@ final class LabResults
 
     public function treatmentOrder(string $lock = ''): array
     {
-        return $this->rows('SELECT kd_jenis_prw, nm_perawatan, tipe_pemeriksaan, urutan_laporan, kategori, kelas FROM jns_perawatan_lab
+        return $this->rows('SELECT kd_jenis_prw, nm_perawatan, tipe_pemeriksaan, urutan_laporan, kategori, kelas, format_nama FROM jns_perawatan_lab
             ORDER BY CASE WHEN urutan_laporan IS NULL THEN 1 ELSE 0 END, urutan_laporan, kd_jenis_prw' . $lock);
     }
 
@@ -38,7 +38,7 @@ final class LabResults
     public function lockTreatment(string $code): array
     {
         $lock = $this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
-        $treatment = $this->first('SELECT tipe_pemeriksaan, nm_perawatan, urutan_laporan, kategori, kelas FROM jns_perawatan_lab WHERE kd_jenis_prw = ?' . $lock, [$code]);
+        $treatment = $this->first('SELECT tipe_pemeriksaan, nm_perawatan, urutan_laporan, kategori, kelas, format_nama, kd_pj, status FROM jns_perawatan_lab WHERE kd_jenis_prw = ?' . $lock, [$code]);
         if (!$treatment) {
             throw new InvalidArgumentException('Tindakan tidak ditemukan. Muat ulang daftar.');
         }
@@ -58,6 +58,36 @@ final class LabResults
             throw new InvalidArgumentException('Isi nama tindakan sampai 80 karakter.');
         }
         return trim($value);
+    }
+
+    public static function textFormat($format, string $text): string
+    {
+        if ($format === '' || $format === null) return '';
+        if (!is_string($format) || strlen($format) !== mb_strlen($text) || !preg_match('/^[0-3]+$/D', $format)) {
+            throw new InvalidArgumentException('Format teks tidak sesuai dengan isian. Periksa kembali teks sebelum menyimpan.');
+        }
+        return strspn($format, '0') === strlen($format) ? '' : $format;
+    }
+
+    public static function formatHtml(string $text, string $format = ''): string
+    {
+        $escape = static fn ($value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        if (strlen($format) !== mb_strlen($text) || !preg_match('/^[0-3]+$/D', $format)) {
+            return $escape($text);
+        }
+
+        $result = '';
+        $offset = 0;
+        preg_match_all('/0+|1+|2+|3+/', $format, $runs);
+        foreach ($runs[0] as $run) {
+            $chunk = $escape(mb_substr($text, $offset, strlen($run)));
+            $style = (int) $run[0];
+            if ($style & 1) $chunk = '<strong>' . $chunk . '</strong>';
+            if ($style & 2) $chunk = '<em>' . $chunk . '</em>';
+            $result .= $chunk;
+            $offset += strlen($run);
+        }
+        return $result;
     }
 
     public function insertReportParameter(string $code, string $name, string $unit, $tariff, $position): int
@@ -87,7 +117,7 @@ final class LabResults
     public const PANEL_TARIFFS = [
         'bagian_rs' => 'Bagian RS', 'bhp' => 'BHP', 'tarif_perujuk' => 'Jasa perujuk',
         'tarif_tindakan_dokter' => 'Jasa dokter', 'tarif_tindakan_petugas' => 'Jasa petugas',
-        'kso' => 'KSO', 'menejemen' => 'Manajemen', 'total_byr' => 'Tarif total tindakan',
+        'kso' => 'KSO', 'menejemen' => 'Manajemen', 'total_byr' => 'Tarif',
     ];
 
     public function __construct(private PDO $pdo)
@@ -493,6 +523,9 @@ final class LabResults
         foreach ($details as $row) {
             $parameter = $this->parameter($row['id_template']);
             $row['type'] = $parameter['type'];
+            $row['name_format'] = $parameter['name_format'] ?? '';
+            $row['unit_format'] = $parameter['unit_format'] ?? '';
+            if (($exam['tipe_pemeriksaan'] ?? '') === 'single') $row['name_format'] = $exam['format_nama'] ?? '';
             $row['method'] = $parameter['method'] ?? '';
             $row['options'] = $parameter['options'];
             $row['reference'] = self::reference($parameter, $row, $patient, $date);
@@ -504,6 +537,7 @@ final class LabResults
             WHERE no_rawat = ? AND kd_jenis_prw = ? AND tgl_periksa = ? AND jam = ? AND mode_pelaksana = ?', [...self::key($exam), 'external']);
         return [
             'name' => $exam['nm_perawatan'],
+            'name_format' => $exam['format_nama'] ?? '',
             'report_order' => $exam['urutan_laporan'] ?? null,
             'external_lab' => $performer['nama_lab_mitra'] ?? '',
             'blocks' => $blocks,

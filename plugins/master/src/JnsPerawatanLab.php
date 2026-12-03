@@ -144,8 +144,11 @@ class JnsPerawatanLab
           throw new \InvalidArgumentException('Pilih kategori layanan laboratorium yang aktif.');
         }
         $fields = $_POST;
-        unset($fields['tipe_pemeriksaan']);
+        unset($fields['tipe_pemeriksaan'], $fields['format_nama']);
         $current = $previous ? $lab->lockTreatment($treatment) : [];
+        if ($current && array_key_exists('nm_perawatan', $fields) && $fields['nm_perawatan'] !== $current['nm_perawatan']) {
+          $fields['format_nama'] = '';
+        }
         if (($current['tipe_pemeriksaan'] ?? null) === 'single' && array_key_exists('nm_perawatan', $fields)) {
           $fields['nm_perawatan'] = $lab->examinationName($fields['nm_perawatan']);
           $lab->write('UPDATE template_laboratorium SET Pemeriksaan = ? WHERE kd_jenis_prw = ?', [$fields['nm_perawatan'], $treatment]);
@@ -168,14 +171,21 @@ class JnsPerawatanLab
       return $this->db('jns_perawatan_lab')->where('kd_jenis_prw', $_POST['kd_jenis_prw'])->delete();
     }
 
-    public function postMaxId()
+    public function nextCode(): string
     {
       $urut = $this->db('jns_perawatan_lab')
           ->nextRightNumber('kd_jenis_prw', 3);
 
-      $next_max_id = 'LAB' . sprintf('%03d', $urut);
+      do {
+        $code = 'LAB' . sprintf('%03d', $urut++);
+      } while ($this->db('jns_perawatan_lab')->where('kd_jenis_prw', $code)->oneArray());
 
-      echo $next_max_id;
+      return $code;
+    }
+
+    public function postMaxId()
+    {
+      echo $this->nextCode();
       exit();
     }
 

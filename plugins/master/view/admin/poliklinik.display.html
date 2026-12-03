@@ -1,27 +1,30 @@
-<div id="display">
   <div class="table-responsive no-margin">
-    <table class="table table-striped no-padding">
+    <table class="table lab-workflow-table">
       <thead>
         <tr>
           <th>Kode Poliklinik</th>
           <th>Nama Poliklinik</th>
           <th>Registrasi</th>
           <th>Registrasi Lama</th>
+          <th scope="col" class="text-right">Aksi</th>
         </tr>
       </thead>
       <tbody>
         {if: $poliklinik.list}
         {loop: $poliklinik.list}
-        <tr class="edit" data-kd_poli="{$value.kd_poli}">
+        <tr>
           <td>{$value.kd_poli}</td>
           <td>{$value.nm_poli}</td>
           <td>{$value.registrasi}</td>
           <td>{$value.registrasilama}</td>
+          <td class="text-right">
+            <button type="button" class="btn lab-action lab-action-edit edit" data-kd_poli="{$value.kd_poli}" aria-label="Sunting poliklinik" title="Sunting poliklinik"><i class="fa fa-pencil" aria-hidden="true"></i></button>
+          </td>
         </tr>
         {/loop}
         {else}
         <tr>
-          <td colspan="4" class="text-center">Tidak ada data poliklinik.</td>
+          <td colspan="5" class="text-center">Tidak ada data poliklinik.</td>
         </tr>
         {/if}
       </tbody>
@@ -78,7 +81,6 @@
       </ul>
     </div>
   </nav>
-</div>
 <script type="text/javascript">
   $(".alert-dismissible").fadeTo(3000, 500).slideUp(500);
 </script>

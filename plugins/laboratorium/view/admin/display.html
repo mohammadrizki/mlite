@@ -1,6 +1,6 @@
 <div id="display">
   <div class="table-responsive no-margin">
-    <table class="table table-striped no-padding dataTables" width="100%">
+    <table class="table lab-workflow-table no-padding dataTables" width="100%">
       <thead>
         <tr>
           <th style="white-space: nowrap;">No. RM</th>
@@ -148,14 +148,14 @@
         "next":     "›"
       },
       "search": "",
-      "searchPlaceholder": "Search..."
+      "searchPlaceholder": "Cari kunjungan…"
     },
     "lengthChange": false,
     "scrollX": true,
-    dom: "<<'data-table-title'><'datatable-search'f>><'row'<'col-sm-12'tr>><<'pmd-datatable-pagination' l i p>>"
+    dom: "<'lab-datatable-tools'<'data-table-title'><'datatable-search'f>><'row'<'col-sm-12'tr>><<'pmd-datatable-pagination' l i p>>"
   });
   var t = $(".dataTables").DataTable().rows().count();
-  $(".data-table-title").html('<h3 style="display:inline;float:left;margin-top:0;" class="hidden-xs">Total: ' + t + '</h3>');
+  $(".data-table-title").text('Total kunjungan: ' + t);
 </script>
 <script type="text/javascript">
    $(function () {

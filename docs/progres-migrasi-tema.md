@@ -44,8 +44,36 @@ Sertakan hasil build pada perubahan tema agar instalasi PHP dapat langsung melay
 - Filter Kategori Layanan dan Kelas, Tambah Tindakan, serta tabel berada dalam satu area kerja. Tindakan dibuka dari barisnya. Laporan baru mengikuti nomor urut di tabel. Tabel memakai pemisah horizontal, kepala kolom yang melekat saat digulir, inden anak, dan sorotan saat menyunting.
 - Uji HTTP dan DOM mencakup pembukaan editor, pembuatan baris tindakan, dan perpindahan induk serta anak. Server akses browser belum tersedia untuk pemeriksaan visual.
 
+## Bilah ruang kerja admin
+
+- Topbar dan footer membentang selebar layar, dengan sidebar di antara keduanya. Menu akun berada di ujung kanan topbar dan terbuka tepat di bawah tombol akun. Topbar dan bilah status bawah tetap terlihat saat pengguna menggulir. Ruang untuk keduanya dihitung di luar isi modul. Bilah status menampilkan tanggal dan jam, dengan tampilan lebih ringkas di ponsel.
+- Kedua bilah disembunyikan saat halaman dicetak. Logo dan nama mLITE berada di kiri topbar. Akses cepat tampil sebagai tombol berukuran seragam pada desktop dan sebagai daftar di panel navigasi melayang pada layar sempit. Tombol kecil di sidebar membuka atau melipat sidebar desktop. Saat terlipat, strip di kiri menyisakan tombol buka. Preferensinya disimpan di browser. Sidebar seluler dan menu akun memakai Preline.
+
+## Ruang kerja Laboratorium
+
+- Daftar Kunjungan Rawat Jalan dan Rawat Inap, rincian hasil, dan rekap rujukan mengikuti tampilan ruang kerja yang sama. Pilihan periode tetap tersedia dari toolbar kunjungan.
+- Kelola Pemeriksaan, Kategori Layanan, Laboratorium Mitra, Katalog LOINC, dan Katalog SNOMED CT tersedia dalam **Pengaturan Laboratorium**. Laman tersebut bisa dibuka dari Laboratorium dan Master Data sesuai hak akses.
+- Formulir Tambah Tindakan di Kelola Pemeriksaan mencakup kode, identitas, status, dan rincian tarif. Tautan lama Kelola Jenis Perawatan Laboratorium mengarah ke Kelola Pemeriksaan.
+- Formulir kunjungan dan pemeriksaan, status registrasi, hasil pencarian pasien dan layanan, serta dialog detail permintaan mengikuti tema Laboratorium. Tabel dinamis memakai toolbar pencarian yang sama pada daftar kunjungan.
+- Katalog LOINC Laboratorium, SNOMED CT, dan Kategori Layanan memakai toolbar serta gaya tabel ruang kerja Laboratorium. Katalog memakai pill untuk aksi sunting dan hapus.
+- Uji lokal mencakup akses menu dan pengaturan, simpan permintaan dan hasil, serta PDF elektronik.
+
+## Pasien dan Kepegawaian
+
+- Daftar Pasien dan Pegawai memakai toolbar, tombol tambah di kanan atas, tabel datar, dan pill aksi berwarna. Formulir mandiri memakai tombol berlabel Simpan dan Batal. Pill berwarna dipakai di kolom Aksi.
+
+## Master Data
+
+- Daftar dan formulir Petugas, Dokter, Poliklinik, dan Penanggung Jawab mengikuti toolbar, tabel, dan kode warna aksi Laboratorium.
+
+## Radiologi
+
+- Daftar kunjungan Rawat Jalan dan Rawat Inap memakai Attached Boxed Tabs berwarna seperti Laboratorium. Formulir, hasil pencarian, dan tabel rincian mengikuti gaya ruang kerja yang sama.
+
 ## Tahap berikutnya
 
-1. Verifikasi tampilan Pasien, Kepegawaian, dan Laboratorium di browser, lalu migrasikan interaksi modal, kalender, dan tabel dinamis per alur.
+Pada 1 Desember 2026, uji Chrome di `mlite.test` mencakup pembukaan dialog Periode dan kalender, perpindahan ke tab Rawat Inap, navigasi ke Pengaturan Laboratorium dan Kelola Pemeriksaan, serta pembukaan dan pembatalan formulir Tambah Tindakan. Kolom pencarian kunjungan menerima teks uji. Hasil penyaringan tabel masih perlu diperiksa dengan data uji.
+
+1. Lanjutkan verifikasi Laboratorium di Chrome dengan basis data uji. Periksa penyaringan daftar, pencarian pasien, penyimpanan permintaan dan hasil, serta alur di layar sempit. Lanjutkan verifikasi Pasien dan Kepegawaian setelah Laboratorium selesai.
 2. Migrasikan modul lainnya dan tema publik. Lepas dependensi Bootstrap per layar setelah interaksinya diverifikasi.
 3. Periksa cetak fisik dan PDF elektronik pada dokumen yang memakai pengaturan kop, serta perilaku papan ketik dan layar sempit.

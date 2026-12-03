@@ -1,13 +1,11 @@
-<div class="row mlite-module">
-  <div class="col-md-12">
-    <div class="panel panel-default">
-      <div class="panel-heading mlite-module-heading">
-        <h3 class="panel-title">Kelola Pasien</h3>
+<div class="mlite-module lab-workspace lab-module-workspace">
+      <header class="lab-workspace-toolbar">
+        <h3>Kelola Pasien</h3>
         <div class="btn-group mlite-module-period">
           <button type="button" class="btn btn-default btn-sm dropdown-toggle" data-toggle="dropdown" aria-expanded="false">
             <i class="fa fa-calendar" aria-hidden="true"></i> Periode daftar
           </button>
-          <ul class="dropdown-menu dropdown-menu-right">
+          <ul class="dropdown-menu dropdown-menu-right lab-period-menu">
             <li style="padding-left:5px;padding-right:5px;">
               <input type="text" id="periode_rawat_jalan" class="form-control periode_rawat_jalan" name="periode_rawat_jalan" placeholder="Tanggal Daftar" required>
             </li>
@@ -22,40 +20,30 @@
             </li>
           </ul>
         </div>
-      </div>
-      <div class="panel-body">
+      </header>
+      <div class="lab-module-body">
         <div class="row">
           <div id="notif"></div>
         </div>
+        <div class="lab-catalog-tools">
+          <div class="input-group mlite-patient-search">
+            <input type="text" id="searchInput" name="cari" minlength="3" class="form-control" placeholder="Nama atau nomor RM" aria-label="Cari pasien" required>
+            <span class="input-group-btn">
+              <button class="btn btn-default" type="button" onclick="loadData(1)" aria-label="Cari pasien"><i class="fa fa-search" aria-hidden="true"></i></button>
+            </span>
+          </div>
+          {if: $mlite_crud_permissions.can_create == 'true'}
+          <div id="index">
+            <button type="button" class="btn lab-action lab-action-add" id="bukaform" aria-label="Tambah pasien" title="Tambah pasien" aria-controls="form" aria-expanded="false"><i class="fa fa-plus" aria-hidden="true"></i></button>
+          </div>
+          {/if}
+        </div>
         {if: $mlite_crud_permissions.can_create == 'true' || $mlite_crud_permissions.can_update == 'true'}
-        <div class="row">
-          <div id="form"></div>
-        </div>
+        <div id="form"></div>
         {/if}
-        <div class="row">
-          <div class="col col-md-6">
-            {if: $mlite_crud_permissions.can_create == 'true'}
-            <div class="searchbox-input form-inline padding-bottom-lg" style="margin-top:5px;margin-bottom:15px;">
-              <div class="input-group" id="index">
-                <input class="btn btn-default" type="button" id="bukaform" value="Buka Form" />
-              </div>
-            </div>
-            {/if}
-          </div>
-          <div class="col col-md-6">
-            <div class="searchbox-input form-inline pull-right padding-bottom-lg" style="margin-top:5px;margin-bottom:15px;">
-              <div class="input-group">
-                <input type="text" id="searchInput" name="cari" minlength="3" class="form-control" placeholder="Nama atau nomor RM" aria-label="Cari pasien" required>
-                <span class="input-group-btn">
-                  <button class="btn btn-default" type="button" onclick="loadData(1)" aria-label="Cari pasien"><span class="glyphicon glyphicon-search"></span></button>
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
         <div id="display" class="display">
             <div class="table-responsive no-margin">
-                <table class="table table-striped no-padding" width="100%">
+                <table class="table lab-workflow-table no-padding" width="100%">
                   <thead>
                     <tr>
                       <th>No. RM</th>
@@ -70,10 +58,11 @@
                       <th>Telepon</th>
                       <th>Tgl. Daftar</th>
                       <th>Email</th>
+                      <th class="text-right">Aksi</th>
                     </tr>
                   </thead>
                   <tbody id="tableBody">
-                      <tr><td colspan="10" class="text-center">Memuat data...</td></tr>
+                      <tr><td colspan="{if: $admin_mode == 'complex'}11{else}9{/if}" class="text-center">Memuat data...</td></tr>
                   </tbody>
                 </table>
             </div>
@@ -88,8 +77,6 @@
             </nav>
         </div>
       </div>
-    </div>
-  </div>
 </div>
 <div class="modal fade" id="asuransiModal" tabindex="-1" role="dialog">
     <div class="modal-dialog modal-lg" role="document">
@@ -121,6 +108,7 @@
   var canUpdate = '{?=isset_or($mlite_crud_permissions.can_update)?}' == 'true';
   var canDelete = '{?=isset_or($mlite_crud_permissions.can_delete)?}' == 'true';
   var adminMode = '{?=isset_or($admin_mode)?}';
+  var patientColumnCount = adminMode === 'complex' ? 11 : 9;
 
   $(document).ready(function() {
       loadData();
@@ -153,7 +141,7 @@
               if(typeof response === 'string') response = JSON.parse(response);
               
               if(response.status === 'error') {
-                   $('#tableBody').html('<tr><td colspan="10" class="text-center text-danger">' + response.message + '</td></tr>');
+                   $('#tableBody').html('<tr><td colspan="' + patientColumnCount + '" class="text-center text-danger">' + response.message + '</td></tr>');
                    return;
               }
 
@@ -213,10 +201,15 @@
                       rows += '<td ' + editClass + ' data-no_rkm_medis="' + item.no_rkm_medis + '">' + item.tgl_daftar + '</td>';
                       rows += '<td ' + editClass + ' data-no_rkm_medis="' + item.no_rkm_medis + '">' + item.email + '</td>';
                       
-                      rows += '</tr>';
+                      rows += '<td class="text-right"><div class="lab-action-group">';
+                      rows += '<a class="btn lab-action lab-action-view" href="' + item.riwayatperawatan + '" data-toggle="modal" data-target="#riwayatModal" aria-label="Lihat rekam medis" title="Lihat rekam medis"><i class="fa fa-eye" aria-hidden="true"></i></a>';
+                      if (canUpdate) {
+                          rows += '<button type="button" class="btn lab-action lab-action-edit edit" data-no_rkm_medis="' + item.no_rkm_medis + '" aria-label="Sunting pasien" title="Sunting pasien"><i class="fa fa-pencil" aria-hidden="true"></i></button>';
+                      }
+                      rows += '</div></td></tr>';
                   });
               } else {
-                  rows = '<tr><td colspan="10" class="text-center">Tidak ada data pasien.</td></tr>';
+                  rows = '<tr><td colspan="' + patientColumnCount + '" class="text-center">Tidak ada data pasien.</td></tr>';
               }
               $('#tableBody').html(rows);
               $('#totalData').text('Jumlah: ' + response.meta.total);
@@ -247,7 +240,7 @@
           },
           error: function(xhr) {
               console.error(xhr);
-              $('#tableBody').html('<tr><td colspan="10" class="text-center text-danger">Gagal memuat data.</td></tr>');
+              $('#tableBody').html('<tr><td colspan="' + patientColumnCount + '" class="text-center text-danger">Gagal memuat data.</td></tr>');
           }
       });
   }
